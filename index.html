@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M.E.J. Supply Market</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#faf8f4;--card:#fff;--text:#1f2937;--muted:#6b7280;--accent:#d9480f;--line:#e5e1d8;--ok:#2b8a3e}
+@media (prefers-color-scheme:dark){:root{--bg:#16181d;--card:#20232a;--text:#eceff4;--muted:#9aa3b2;--accent:#ff8a4c;--line:#333844;--ok:#69db7c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.4}
+header{background:var(--accent);color:#fff;padding:18px 16px}
+header h1{margin:0;font-size:1.5rem}
+header p{margin:4px 0 0;opacity:.9}
+main{max-width:960px;margin:0 auto;padding:16px 14px 110px}
+input[type=text],input[type=password],textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+.chip{white-space:nowrap;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font:inherit}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.prod{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.prod img,.ph{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:var(--line)}
+.ph{display:flex;align-items:center;justify-content:center;font-size:3rem}
+.prod .nm{padding:10px 10px 4px;font-weight:600;font-size:.95rem;flex:1}
+.prod .ct{padding:0 10px;color:var(--muted);font-size:.78rem}
+.ctl{padding:10px}
+.add{width:100%;padding:9px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+.qty{display:none;align-items:center;justify-content:space-between}
+.qty button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:1.25rem;cursor:pointer}
+.qty span{font-weight:700;font-size:1.05rem}
+.prod.in{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.prod.in .add{display:none}.prod.in .qty{display:flex}
+.units{display:flex;gap:6px;padding:0 10px 8px}
+.units button{flex:1;padding:6px 4px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;font:inherit;font-size:.8rem}
+.units button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.sum{padding:0 10px 8px;font-size:.78rem;color:var(--muted)}
+.prod.multi .add{display:none}.prod.multi .qty{display:flex}
+.stk{padding:0 10px;font-size:.78rem;color:#e03131}
+.prod.out{opacity:.5}.prod.out .ctl,.prod.out .units{pointer-events:none}
+.req{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.req h3{margin:0 0 4px}.req p{margin:0 0 10px;color:var(--muted);font-size:.9rem}
+.reqrow{display:flex;gap:8px}
+.reqrow input[type=number]{width:80px;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
+.addreq{padding:0 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+.cust{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);margin-top:8px}
+.cust button{border:0;background:none;color:#e03131;cursor:pointer;font-size:1.2rem}
+.newtag{font-size:.72rem;background:var(--accent);color:#fff;border-radius:99px;padding:1px 8px;margin-right:6px}
+.linkbtn{margin-left:8px;padding:6px 12px;border-radius:8px;border:1px solid var(--accent);background:none;color:var(--accent);cursor:pointer;font:inherit}
+.acctbar{margin-top:10px;display:none;gap:8px;align-items:center;flex-wrap:wrap}
+.acctbar span{font-weight:700;margin-right:4px}
+.acctbar button{padding:6px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.7);background:transparent;color:#fff;cursor:pointer;font:inherit;font-size:.85rem}
+#auth{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#auth .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:380px}
+#auth h2{margin:0 0 4px}
+#auth .tabs{display:flex;gap:8px;margin:12px 0}
+#auth .tabs button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;font:inherit}
+#auth .tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#auth input{margin-bottom:10px}
+.hrow{padding:10px 0;border-bottom:1px solid var(--line)}
+.hrow small{color:var(--muted)}
+.stat{font-size:.75rem;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-left:6px}
+.empty{color:var(--muted);padding:20px 0;display:none}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:none}
+#bar button{width:100%;max-width:960px;margin:0 auto;display:block;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
+#panel,#hpanel{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
+#sheet,#hsheet{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#sheet h2,#hsheet h2{margin:0 0 10px}
+.line{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.send{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
+.send:disabled{opacity:.5}
+.close{margin-top:8px;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font:inherit}
+.msg{margin-top:10px;font-weight:600}.ok{color:var(--ok)}.err{color:#e03131}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛍️ M.E.J. Supply Market</h1>
+  <p>J.K., pick what you need from storage.</p>
+  <div class="acctbar" id="acctbar"><span id="hello"></span><button id="histBtn">My orders</button><button id="logoutBtn">Log out</button></div>
+</header>
+
+<div id="auth">
+  <div class="box">
+    <h2>🛍️ M.E.J. Supply Market</h2>
+    <p style="margin:0;color:var(--muted)">Log in with your J.K. account to order.</p>
+    <div class="tabs"><button id="tabLogin" class="on">Log in</button><button id="tabReg">Create account</button></div>
+    <input type="text" id="aName" placeholder="Your name" autocomplete="username">
+    <input type="password" id="aPass" placeholder="Password (6+ characters)" autocomplete="current-password">
+    <input type="text" id="aInvite" placeholder="Invite code from the admins" style="display:none">
+    <button class="send" id="aGo" style="margin-top:4px">Log in</button>
+    <div class="msg" id="aMsg"></div>
+  </div>
+</div>
+
+<div id="hpanel">
+  <div id="hsheet">
+    <h2>My orders</h2>
+    <div id="hlist">Loading…</div>
+    <button class="close" id="hclose">Close</button>
+  </div>
+</div>
+
+<main>
+  <input type="text" id="search" placeholder="🔍 Search materials...">
+  <div class="chips" id="chips"></div>
+  <div class="empty" id="loadnote" style="display:none">Loading items…</div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty">No items match your search. <button class="linkbtn" id="reqNew">Request it as a new item</button></div>
+
+  <div class="req" id="reqBox">
+    <h3>Can't find what you need?</h3>
+    <p>Ask for an item that isn't on the market yet. An admin will review it.</p>
+    <div class="reqrow">
+      <input type="text" id="reqName" placeholder="Item name">
+      <input type="number" id="reqQty" min="1" value="1" aria-label="Quantity">
+      <button class="addreq" id="reqAdd">Add</button>
+    </div>
+    <div id="reqList"></div>
+  </div>
+</main>
+
+<div id="bar"><button id="open"></button></div>
+<div id="toast"></div>
+
+<div id="panel">
+  <div id="sheet">
+    <h2>Your order</h2>
+    <div id="lines"></div>
+    <label for="note">Note (optional)</label>
+    <textarea id="note" rows="2" placeholder="When you need it, which activity, etc."></textarea>
+    <button class="send" id="send">Send order</button>
+    <button class="close" id="close">Back to the market</button>
+    <div class="msg" id="msg"></div>
+  </div>
+</div>
+
+<script>
+/* ============ 1) PASTE YOUR GOOGLE SCRIPT LINK (ends in /exec) BETWEEN THE QUOTES ============ */
+const SCRIPT_URL = "";
+
+/* ============ 2) YOUR MATERIALS ============
+   name  = what volunteers see
+   units = (optional) ways to order it, e.g. ["single","pack"]. Leave out if there is only one way.
+   sizes = (optional) how many single pieces are in each pack, e.g. {pack:500}. Used to subtract the right
+           amount from the Inventory tab. Stock is always counted in single pieces.
+   cat   = category button it appears under
+   img   = photo file inside the "images" folder (jpg or png)
+   emoji = shown if the photo is missing                  */
+let ITEMS = [
+  {name:"Paper (A4)", units:["sheet","pack"], sizes:{pack:500}, cat:"Paper & Cardboard", img:"images/paper.jpg", emoji:"📄"},
+  {name:"Colored paper", units:["sheet","pack"], sizes:{pack:100}, cat:"Paper & Cardboard", img:"images/colored-paper.jpg", emoji:"🟧"},
+  {name:"Colored cardboard", cat:"Paper & Cardboard", img:"images/cardboard.jpg", emoji:"📦"},
+  {name:"Notebooks", cat:"Paper & Cardboard", img:"images/notebooks.jpg", emoji:"📓"},
+  {name:"Glue guns", cat:"Glue & Tape", img:"images/glue-gun.jpg", emoji:"🔫"},
+  {name:"Glue sticks (for glue guns)", units:["single","pack"], sizes:{pack:10}, cat:"Glue & Tape", img:"images/glue-sticks.jpg", emoji:"🕯️"},
+  {name:"Liquid glue", cat:"Glue & Tape", img:"images/liquid-glue.jpg", emoji:"🧴"},
+  {name:"Duct tape", cat:"Glue & Tape", img:"images/duct-tape.jpg", emoji:"🩹"},
+  {name:"Scotch tape", cat:"Glue & Tape", img:"images/scotch-tape.jpg", emoji:"📎"},
+  {name:"Markers", units:["single","pack"], sizes:{pack:12}, cat:"Drawing & Writing", img:"images/markers.jpg", emoji:"🖍️"},
+  {name:"Pencils", units:["single","pack"], sizes:{pack:12}, cat:"Drawing & Writing", img:"images/pencils.jpg", emoji:"✏️"},
+  {name:"Erasers", cat:"Drawing & Writing", img:"images/erasers.jpg", emoji:"🧽"},
+  {name:"Paint", cat:"Drawing & Writing", img:"images/paint.jpg", emoji:"🎨"},
+  {name:"Scissors", cat:"Tools", img:"images/scissors.jpg", emoji:"✂️"},
+  {name:"Rulers", cat:"Tools", img:"images/rulers.jpg", emoji:"📏"},
+  {name:"Staplers", cat:"Tools", img:"images/stapler.jpg", emoji:"📌"}
+];
+/* ================================================ */
+
+const $ = id => document.getElementById(id);
+const qty = {};
+const custom = [];
+const cards = [];
+let activeCat = "All";
+const key = (n, u) => n + "|" + u;
+
+function buildMarket() {
+  $("chips").textContent = ""; $("grid").textContent = ""; cards.length = 0;
+  const cats = ["All", ...new Set(ITEMS.map(i => i.cat))];
+  if (!cats.includes(activeCat)) activeCat = "All";
+  cats.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "chip" + (c === activeCat ? " on" : "");
+    b.textContent = c;
+    b.onclick = () => {
+      activeCat = c;
+      document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b));
+      filter();
+    };
+    $("chips").append(b);
+  });
+
+  ITEMS.forEach(it => {
+    const units = it.units && it.units.length ? it.units : ["each"];
+    const multi = units.length > 1;
+    let cur = 0;
+    units.forEach(u => qty[key(it.name, u)] = qty[key(it.name, u)] || 0);
+
+    const card = document.createElement("div"); card.className = "prod" + (multi ? " multi" : "");
+    const ph = document.createElement("div"); ph.className = "ph"; ph.textContent = it.emoji || "📦";
+    const img = document.createElement("img");
+    img.alt = it.name; img.loading = "lazy"; img.src = it.img;
+    img.onerror = () => img.replaceWith(ph);
+    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = it.name;
+    const ct = document.createElement("div"); ct.className = "ct"; ct.textContent = it.cat;
+    const stk = document.createElement("div"); stk.className = "stk";
+    card.append(img, nm, ct, stk);
+
+    const unitBtns = [];
+    if (multi) {
+      const bar = document.createElement("div"); bar.className = "units";
+      units.forEach((u, idx) => {
+        const b = document.createElement("button"); b.textContent = u;
+        if (idx === 0) b.className = "on";
+        b.onclick = () => { cur = idx; unitBtns.forEach((x, n) => x.classList.toggle("on", n === idx)); redraw(); };
+        unitBtns.push(b); bar.append(b);
+      });
+      card.append(bar);
+    }
+
+    const ctl = document.createElement("div"); ctl.className = "ctl";
+    const add = document.createElement("button"); add.className = "add"; add.textContent = "Add to order";
+    const q = document.createElement("div"); q.className = "qty";
+    const minus = document.createElement("button"); minus.textContent = "−";
+    const val = document.createElement("span"); val.textContent = "0";
+    const plus = document.createElement("button"); plus.textContent = "+";
+    q.append(minus, val, plus); ctl.append(add, q); card.append(ctl);
+
+    const sum = document.createElement("div"); sum.className = "sum"; if (multi) card.append(sum);
+
+    const k = () => key(it.name, units[cur]);
+    const total = () => units.reduce((s, u) => s + qty[key(it.name, u)], 0);
+    const size = u => (it.sizes && it.sizes[u]) || 1;
+    const baseTotal = () => units.reduce((s, u) => s + qty[key(it.name, u)] * size(u), 0);
+    function applyStock() {
+      const l = left(it.name);
+      card.classList.toggle("out", l <= 0);
+      stk.textContent = l <= 0 ? "Out of stock" : (l !== Infinity && l <= 10 ? "Only " + l + " left" : "");
+    }
+    function redraw() {
+      applyStock();
+      val.textContent = qty[k()];
+      card.classList.toggle("in", total() > 0);
+      if (multi) sum.textContent = units.filter(u => qty[key(it.name, u)] > 0).map(u => qty[key(it.name, u)] + " " + u).join(" + ");
+      refresh();
+    }
+    const set = n => {
+      n = Math.max(0, n);
+      const others = baseTotal() - qty[k()] * size(units[cur]);
+      if (others + n * size(units[cur]) > left(it.name)) { stk.textContent = "Not enough in stock"; return; }
+      qty[k()] = n; redraw();
+    };
+    add.onclick = () => set(1);
+    minus.onclick = () => set(qty[k()] - 1);
+    plus.onclick = () => set(qty[k()] + 1);
+
+    $("grid").append(card);
+    cards.push({card, it, redraw, applyStock});
+    redraw();
+  });
+  filter();
+  $("loadnote").style.display = ITEMS.length ? "none" : "block";
+}
+
+function filter() {
+  const t = $("search").value.trim().toLowerCase();
+  let shown = 0;
+  cards.forEach(c => {
+    const ok = (activeCat === "All" || c.it.cat === activeCat) && (!t || c.it.name.toLowerCase().includes(t));
+    c.card.style.display = ok ? "" : "none";
+    if (ok) shown++;
+  });
+  $("empty").style.display = shown ? "none" : "block";
+}
+$("search").addEventListener("input", filter);
+
+function renderCustom() {
+  $("reqList").textContent = "";
+  custom.forEach((c, i) => {
+    const row = document.createElement("div"); row.className = "cust";
+    const left = document.createElement("span");
+    const tag = document.createElement("span"); tag.className = "newtag"; tag.textContent = "NEW";
+    left.append(tag, document.createTextNode(c.n + " × " + c.name));
+    const x = document.createElement("button"); x.textContent = "×"; x.setAttribute("aria-label", "Remove");
+    x.onclick = () => { custom.splice(i, 1); renderCustom(); };
+    row.append(left, x); $("reqList").append(row);
+  });
+  refresh();
+}
+$("reqAdd").onclick = () => {
+  const name = $("reqName").value.trim();
+  const n = Math.max(1, parseInt($("reqQty").value, 10) || 1);
+  if (!name) { $("reqName").focus(); return; }
+  custom.push({name, n});
+  $("reqName").value = ""; $("reqQty").value = 1;
+  renderCustom();
+};
+$("reqNew").onclick = () => {
+  $("reqName").value = $("search").value.trim();
+  $("reqBox").scrollIntoView({behavior: "smooth", block: "center"});
+  $("reqName").focus();
+};
+
+// Live item list + stock from the Inventory tab (stock counted in single pieces)
+let stock = null;
+function left(name) {
+  if (!stock) return Infinity;
+  const v = stock[name.trim().toLowerCase()];
+  return v === undefined ? Infinity : v;
+}
+function normalizeItems(list) {
+  return list.map(x => ({
+    name: String(x.name),
+    stock: Number(x.stock) || 0,
+    cat: x.cat || "Other",
+    img: x.img ? (/^https?:/i.test(x.img) ? x.img : "images/" + x.img) : "",
+    emoji: x.emoji || "📦",
+    units: x.units && x.units.length ? x.units : undefined,
+    sizes: x.sizes || {}
+  }));
+}
+function useCatalog(list) {
+  ITEMS = normalizeItems(list);
+  stock = {};
+  ITEMS.forEach(i => stock[i.name.trim().toLowerCase()] = i.stock);
+}
+async function loadStock() {
+  if (!SCRIPT_URL) return;
+  try {
+    const j = await (await fetch(SCRIPT_URL)).json();
+    if (!j || !Array.isArray(j.items)) return;
+    useCatalog(j.items);
+    try { localStorage.setItem("mej_catalog", JSON.stringify(j.items)); } catch (e) {}
+    buildMarket();
+  } catch (e) { /* if the sheet can't be reached, the page keeps what it has */ }
+}
+// Start: show the last known list instantly (or the backup list), then refresh from the sheet
+(function start() {
+  if (SCRIPT_URL) {
+    try {
+      const cached = JSON.parse(localStorage.getItem("mej_catalog") || "null");
+      if (Array.isArray(cached)) useCatalog(cached);
+    } catch (e) {}
+  }
+  buildMarket();
+  loadStock();
+})();
+
+// every chosen item+unit as {label, n}
+function chosen() {
+  const out = [];
+  ITEMS.forEach(it => {
+    const units = it.units && it.units.length ? it.units : ["each"];
+    units.forEach(u => {
+      const n = qty[key(it.name, u)];
+      if (n > 0) out.push({label: u === "each" ? it.name : it.name + " (" + u + ")", n, item: it.name, unit: u, base: n * ((it.sizes && it.sizes[u]) || 1)});
+    });
+  });
+  return out;
+}
+function refresh() {
+  const n = chosen().length + custom.length;
+  $("bar").style.display = n ? "block" : "none";
+  $("open").textContent = "🛒 Review order (" + n + " line" + (n > 1 ? "s" : "") + ")";
+}
+
+function msg(text, cls) { $("msg").textContent = text; $("msg").className = "msg " + (cls || ""); }
+
+$("open").onclick = () => {
+  $("lines").textContent = "";
+  chosen().forEach(c => {
+    const l = document.createElement("div"); l.className = "line";
+    const a = document.createElement("span"); a.textContent = c.label;
+    const b = document.createElement("strong"); b.textContent = "× " + c.n;
+    l.append(a, b); $("lines").append(l);
+  });
+  custom.forEach(c => {
+    const l = document.createElement("div"); l.className = "line";
+    const a = document.createElement("span");
+    const tag = document.createElement("span"); tag.className = "newtag"; tag.textContent = "NEW";
+    a.append(tag, document.createTextNode(c.name));
+    const b = document.createElement("strong"); b.textContent = "× " + c.n;
+    l.append(a, b); $("lines").append(l);
+  });
+  msg("");
+  $("panel").style.display = "flex";
+};
+$("close").onclick = () => { $("panel").style.display = "none"; };
+
+$("send").onclick = async () => {
+  const list = chosen().map(c => c.n + " x " + c.label).concat(custom.map(c => "NEW REQUEST: " + c.n + " x " + c.name));
+  if (!list.length) { msg("Your order is empty.", "err"); return; }
+  if (!SCRIPT_URL) { msg("The site is not connected yet. Ask an admin to finish the setup.", "err"); return; }
+  $("send").disabled = true;
+  try {
+    const res = await api({action: "order", token: getToken(), items: list.join("; "), note: $("note").value.trim(),
+      lines: chosen().map(c => ({item: c.item, unit: c.unit, qty: c.n, base: c.base})),
+      custom: custom.map(c => ({name: c.name, qty: c.n}))});
+    if (res.error === "AUTH") { $("send").disabled = false; $("panel").style.display = "none"; logout("Your session expired. Please log in again."); return; }
+    if (!res.ok) { msg(res.error || "Could not send the order.", "err"); $("send").disabled = false; return; }
+    Object.keys(qty).forEach(k => qty[k] = 0);
+    cards.forEach(c => c.redraw());
+    custom.length = 0; renderCustom();
+    loadStock();
+    $("note").value = "";
+    $("panel").style.display = "none";
+    $("toast").textContent = "✅ Order sent! Thank you, " + acctName() + ".";
+    $("toast").style.display = "block";
+    setTimeout(() => { $("toast").style.display = "none"; }, 4000);
+  } catch (e) { msg("Could not send. Check your internet and try again.", "err"); }
+  $("send").disabled = false;
+};
+
+/* ---------- Accounts ---------- */
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+};
+function getToken() { return store.get("mej_token"); }
+function acctName() { return store.get("mej_name") || ""; }
+async function api(body) {
+  const r = await fetch(SCRIPT_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body)});
+  return await r.json();
+}
+function aMsg(t, cls) { $("aMsg").textContent = t || ""; $("aMsg").className = "msg " + (cls || ""); }
+function enterApp() {
+  $("auth").style.display = "none";
+  $("acctbar").style.display = "flex";
+  $("hello").textContent = "👤 " + acctName();
+}
+function logout(m) {
+  store.del("mej_token"); store.del("mej_name");
+  $("acctbar").style.display = "none";
+  $("auth").style.display = "flex";
+  $("aPass").value = "";
+  aMsg(m || "", m ? "err" : "");
+}
+
+let mode = "login";
+function setMode(m) {
+  mode = m;
+  $("tabLogin").classList.toggle("on", m === "login");
+  $("tabReg").classList.toggle("on", m === "register");
+  $("aInvite").style.display = m === "register" ? "" : "none";
+  $("aGo").textContent = m === "register" ? "Create account" : "Log in";
+  $("aPass").autocomplete = m === "register" ? "new-password" : "current-password";
+  aMsg("");
+}
+$("tabLogin").onclick = () => setMode("login");
+$("tabReg").onclick = () => setMode("register");
+
+$("aGo").onclick = async () => {
+  const name = $("aName").value.trim(), password = $("aPass").value;
+  if (!name || !password) { aMsg("Please fill in your name and password.", "err"); return; }
+  if (!SCRIPT_URL) { aMsg("The site is not connected yet. Ask an admin to finish the setup.", "err"); return; }
+  $("aGo").disabled = true; aMsg("Please wait…");
+  try {
+    const res = await api({action: mode, name, password, invite: $("aInvite").value.trim()});
+    if (!res.ok) { aMsg(res.error || "Something went wrong.", "err"); }
+    else {
+      store.set("mej_token", res.token); store.set("mej_name", res.name);
+      $("aPass").value = ""; $("aInvite").value = ""; aMsg("");
+      enterApp(); loadStock();
+    }
+  } catch (e) { aMsg("Could not connect. Check your internet and try again.", "err"); }
+  $("aGo").disabled = false;
+};
+["aName", "aPass", "aInvite"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("aGo").click(); }));
+
+$("logoutBtn").onclick = () => logout("");
+
+$("histBtn").onclick = async () => {
+  $("hpanel").style.display = "flex";
+  $("hlist").textContent = "Loading…";
+  try {
+    const res = await api({action: "history", token: getToken()});
+    if (res.error === "AUTH") { $("hpanel").style.display = "none"; logout("Your session expired. Please log in again."); return; }
+    $("hlist").textContent = "";
+    if (!res.orders || !res.orders.length) { $("hlist").textContent = "You haven't sent any orders yet."; return; }
+    res.orders.forEach(o => {
+      const row = document.createElement("div"); row.className = "hrow";
+      const top = document.createElement("div");
+      const when = document.createElement("small"); when.textContent = new Date(o.time).toLocaleString();
+      const st = document.createElement("span"); st.className = "stat"; st.textContent = o.status || "New";
+      top.append(when, st);
+      const body = document.createElement("div"); body.textContent = o.items;
+      row.append(top, body); $("hlist").append(row);
+    });
+  } catch (e) { $("hlist").textContent = "Could not load your orders."; }
+};
+$("hclose").onclick = () => { $("hpanel").style.display = "none"; };
+
+if (getToken()) {
+  enterApp();
+  if (SCRIPT_URL) api({action: "history", token: getToken()}).then(r => { if (r.error === "AUTH") logout("Your session expired. Please log in again."); }).catch(() => {});
+}
+</script>
+</body>
+</html>
