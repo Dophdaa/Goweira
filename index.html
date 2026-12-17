@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M.E.J. Supply Market</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#faf8f4;--card:#fff;--text:#1f2937;--muted:#6b7280;--accent:#ae390e;--line:#e5e1d8;--ok:#2b8a3e}
+@media (prefers-color-scheme:dark){:root{--bg:#16181d;--card:#20232a;--text:#eceff4;--muted:#9aa3b2;--accent:#a93b13;--line:#333844;--ok:#69db7c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.4}
+header{background:var(--accent);color:#fff;padding:18px 16px}
+header h1{margin:0;font-size:1.5rem}
+header p{margin:4px 0 0;opacity:.9}
+main{max-width:960px;margin:0 auto;padding:16px 14px 110px}
+input[type=text],input[type=password],textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+.chip{white-space:nowrap;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font:inherit}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.prod{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.prod img,.ph{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:var(--line)}
+.ph{display:flex;align-items:center;justify-content:center;font-size:1.45rem;font-weight:700;color:var(--accent)}
+.ph span{display:grid;place-items:center;width:58px;height:58px;border:1px solid currentColor;border-radius:14px;background:var(--card)}
+.prod .nm{padding:10px 10px 4px;font-weight:600;font-size:.95rem;flex:1}
+.prod .ct{padding:0 10px;color:var(--muted);font-size:.78rem}
+.ctl{padding:10px}
+.add{width:100%;padding:9px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+.qty{display:none;align-items:center;justify-content:space-between}
+.qty button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:1.25rem;cursor:pointer}
+.qty span{font-weight:700;font-size:1.05rem}
+.prod.in{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.prod.in .add{display:none}.prod.in .qty{display:flex}
+.units{display:flex;gap:6px;padding:0 10px 8px}
+.units button{flex:1;padding:6px 4px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;font:inherit;font-size:.8rem}
+.units button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.sum{padding:0 10px 8px;font-size:.78rem;color:var(--muted)}
+.prod.multi .add{display:none}.prod.multi .qty{display:flex}
+.stk{padding:0 10px;font-size:.78rem;color:var(--muted)}
+.prod.out .stk{color:#b52b2b}
+@media(prefers-color-scheme:dark){.prod.out .stk{color:#ff9393}}
+.prod.out .ph,.prod.out img{opacity:.5}
+.prod button:disabled{opacity:.45;cursor:not-allowed}
+.req{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.req h3{margin:0 0 4px}.req p{margin:0 0 10px;color:var(--muted);font-size:.9rem}
+.reqrow{display:flex;gap:8px}
+.reqrow input[type=number]{width:80px;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
+.addreq{padding:0 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+.cust{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);margin-top:8px}
+.cust button{border:0;background:none;color:#e03131;cursor:pointer;font-size:1.2rem}
+.newtag{font-size:.72rem;background:var(--accent);color:#fff;border-radius:99px;padding:1px 8px;margin-right:6px}
+.linkbtn{margin-left:8px;padding:6px 12px;border-radius:8px;border:1px solid var(--accent);background:none;color:var(--accent);cursor:pointer;font:inherit}
+.acctbar{margin-top:10px;display:none;gap:8px;align-items:center;flex-wrap:wrap}
+.acctbar span{font-weight:700;margin-right:4px}
+.acctbar button{padding:6px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.7);background:transparent;color:#fff;cursor:pointer;font:inherit;font-size:.85rem}
+#auth{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#auth .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:380px}
+#auth h2{margin:0 0 4px}
+#auth .tabs{display:flex;gap:8px;margin:12px 0}
+#auth .tabs button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;font:inherit}
+#auth .tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#auth input{margin-bottom:10px}
+.hrow{padding:10px 0;border-bottom:1px solid var(--line)}
+.hrow small{color:var(--muted)}
+.stat{font-size:.75rem;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-left:6px}
+.empty{color:var(--muted);padding:20px 0;display:none}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:none}
+#bar button{width:100%;max-width:960px;margin:0 auto;display:block;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
+#panel,#hpanel{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
+#sheet,#hsheet{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#sheet h2,#hsheet h2{margin:0 0 10px}
+.line{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.send{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
+.send:disabled{opacity:.5}
+.close{margin-top:8px;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font:inherit}
+.stock-line{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px}
+.stock-line .linkbtn{flex-shrink:0}
+.live-status{margin:0;color:var(--muted);font-size:.86rem;line-height:1.35}
+input[type=date],.return-row input{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit}
+input[type=date]{width:100%;min-height:42px;color-scheme:light dark}
+.next-hint{margin:5px 0 0;color:var(--muted);font-size:.8rem}
+#toast{width:max-content;max-width:calc(100% - 28px);background:#206630;text-align:center}
+.return-date{font-size:.82rem;color:var(--muted);margin:4px 0 7px}
+.return-controls{background:var(--card);padding:12px;border:1px solid var(--line);border-radius:12px;margin:10px 0 2px}
+.return-controls p{margin:0 0 6px;font-size:.84rem;color:var(--muted)}
+.return-row{display:grid;grid-template-columns:1fr 72px;align-items:center;gap:8px;margin:8px 0}
+.return-row label{margin:0;font-weight:500}
+.return-row small{display:block;font-weight:400}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #3182ce;outline-offset:2px}
+.msg{margin-top:10px;font-weight:600}.ok{color:var(--ok)}.err{color:#e03131}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛍️ M.E.J. Supply Market</h1>
+  <p>J.K., pick what you need from storage.</p>
+  <div class="acctbar" id="acctbar"><span id="hello"></span><button id="histBtn">My orders</button><button id="logoutBtn">Log out</button></div>
+</header>
+
+<div id="auth">
+  <div class="box">
+    <h2>🛍️ M.E.J. Supply Market</h2>
+    <p style="margin:0;color:var(--muted)">Log in with your J.K. account to order.</p>
+    <div class="tabs"><button id="tabLogin" class="on">Log in</button><button id="tabReg">Request account</button></div>
+    <input type="text" id="aName" placeholder="Your name" autocomplete="username">
+    <input type="password" id="aPass" placeholder="Password" autocomplete="current-password">
+    <p id="signupHint" class="next-hint" hidden>No invite code needed. A store admin needs to approve your signup before you can order.</p>
+    <button class="send" id="aGo" style="margin-top:4px">Log in</button>
+    <div class="msg" id="aMsg" role="status"></div>
+  </div>
+</div>
+
+<div id="hpanel">
+  <div id="hsheet">
+    <h2>My orders</h2>
+    <div id="hlist">Loading…</div>
+    <div class="msg" id="historyMsg" role="status"></div>
+    <button class="close" id="hclose">Close</button>
+  </div>
+</div>
+
+<main>
+  <div class="stock-line"><p id="inventoryStatus" class="live-status" role="status">Checking inventory…</p><button type="button" class="linkbtn" id="refreshStock">Refresh stock</button></div>
+  <input type="text" id="search" aria-label="Search materials" placeholder="🔍 Search materials...">
+  <div class="chips" id="chips"></div>
+  <div class="empty" id="loadnote" style="display:none">Loading items…</div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty">No items match your search. <button class="linkbtn" id="reqNew">Request it as a new item</button></div>
+
+  <div class="req" id="reqBox">
+    <h3>Can't find what you need?</h3>
+    <p>Ask for an item that isn't on the market yet. An admin will review it.</p>
+    <div class="reqrow">
+      <input type="text" id="reqName" maxlength="120" placeholder="Item name">
+      <input type="number" id="reqQty" min="1" value="1" aria-label="Quantity">
+      <button class="addreq" id="reqAdd">Add</button>
+    </div>
+    <div id="reqList"></div>
+  </div>
+</main>
+
+<div id="bar"><button id="open"></button></div>
+<div id="toast"></div>
+
+<div id="panel">
+  <div id="sheet">
+    <h2>Your order</h2>
+    <div id="lines"></div>
+    <label for="useDate">When will you use these supplies?</label>
+    <input type="date" id="useDate" required aria-describedby="useDateHint">
+    <p class="next-hint" id="useDateHint">If email reminders are enabled for your account, look for a reminder on this date. You can also report leftovers in My orders.</p>
+    <label for="note">Note (optional)</label>
+    <textarea id="note" rows="2" maxlength="500" placeholder="Which activity, any special instructions, etc."></textarea>
+    <button class="send" id="send">Send order</button>
+    <button class="close" id="close">Back to the market</button>
+    <div class="msg" id="msg"></div>
+  </div>
+</div>
+
+<script>
+/* ============ 1) PASTE YOUR GOOGLE SCRIPT LINK (ends in /exec) BETWEEN THE QUOTES ============ */
+const SCRIPT_URL = "";
+
+/* ============ 2) YOUR MATERIALS ============
+   name  = what volunteers see
+   units = (optional) ways to order it, e.g. ["single","pack"]. Leave out if there is only one way.
+   sizes = (optional) how many single pieces are in each pack, e.g. {pack:500}. Used to subtract the right
+           amount from the Inventory tab. Stock is always counted in single pieces.
+   cat   = category button it appears under
+   img   = photo file inside the "images" folder (jpg or png)
+   emoji = shown if the photo is missing                  */
+let ITEMS = [
+  {name:"Paper (A4)", units:["sheet","pack"], sizes:{pack:500}, cat:"Paper & Cardboard", img:"images/paper.jpg", emoji:"📄"},
+  {name:"Colored paper", units:["sheet","pack"], sizes:{pack:100}, cat:"Paper & Cardboard", img:"images/colored-paper.jpg", emoji:"🟧"},
+  {name:"Colored cardboard", cat:"Paper & Cardboard", img:"images/cardboard.jpg", emoji:"📦"},
+  {name:"Notebooks", cat:"Paper & Cardboard", img:"images/notebooks.jpg", emoji:"📓"},
+  {name:"Glue guns", cat:"Glue & Tape", img:"images/glue-gun.jpg", emoji:"🔫"},
+  {name:"Glue sticks (for glue guns)", units:["single","pack"], sizes:{pack:10}, cat:"Glue & Tape", img:"images/glue-sticks.jpg", emoji:"🕯️"},
+  {name:"Liquid glue", cat:"Glue & Tape", img:"images/liquid-glue.jpg", emoji:"🧴"},
+  {name:"Duct tape", cat:"Glue & Tape", img:"images/duct-tape.jpg", emoji:"🩹"},
+  {name:"Scotch tape", cat:"Glue & Tape", img:"images/scotch-tape.jpg", emoji:"📎"},
+  {name:"Markers", units:["single","pack"], sizes:{pack:12}, cat:"Drawing & Writing", img:"images/markers.jpg", emoji:"🖍️"},
+  {name:"Pencils", units:["single","pack"], sizes:{pack:12}, cat:"Drawing & Writing", img:"images/pencils.jpg", emoji:"✏️"},
+  {name:"Erasers", cat:"Drawing & Writing", img:"images/erasers.jpg", emoji:"🧽"},
+  {name:"Paint", cat:"Drawing & Writing", img:"images/paint.jpg", emoji:"🎨"},
+  {name:"Scissors", cat:"Tools", img:"images/scissors.jpg", emoji:"✂️"},
+  {name:"Rulers", cat:"Tools", img:"images/rulers.jpg", emoji:"📏"},
+  {name:"Staplers", cat:"Tools", img:"images/stapler.jpg", emoji:"📌"}
+];
+/* ================================================ */
+
+const $ = id => document.getElementById(id);
+const ORIGINAL_ITEMS = ITEMS.slice();
+const qty = Object.create(null);
+let orderRequestId = null;
+const timeZone = "Africa/Cairo";
+function cairoDay(now = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en",{timeZone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now).map(x=>[x.type,x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
+}
+function prettyDay(iso) {
+  return new Intl.DateTimeFormat("en",{timeZone:"UTC",day:"numeric",month:"long",year:"numeric"}).format(new Date(iso + "T12:00:00Z"));
+}
+const validOrderId = id => typeof id === "string" && /^[a-f0-9-]{36}$/i.test(id);
+let targetReturn = new URLSearchParams(location.search).get("returns");
+if (!validOrderId(targetReturn)) targetReturn = "";
+let stockConfirmed = false;
+function invalidateDraft() { orderRequestId = null; }
+const custom = [];
+const cards = [];
+let activeCat = "All";
+const key = (n, u) => n + "|" + u;
+
+function buildMarket() {
+  $("chips").textContent = ""; $("grid").textContent = ""; cards.length = 0;
+  const cats = ["All", ...new Set(ITEMS.map(i => i.cat))];
+  if (!cats.includes(activeCat)) activeCat = "All";
+  cats.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "chip" + (c === activeCat ? " on" : "");
+    b.textContent = c;
+    b.onclick = () => {
+      activeCat = c;
+      document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b));
+      filter();
+    };
+    $("chips").append(b);
+  });
+
+  ITEMS.forEach(it => {
+    const units = it.units && it.units.length ? it.units : ["each"];
+    const multi = units.length > 1;
+    let cur = 0;
+    units.forEach(u => qty[key(it.name, u)] = qty[key(it.name, u)] || 0);
+
+    const card = document.createElement("div"); card.className = "prod" + (multi ? " multi" : "");
+    const ph = document.createElement("div"); ph.className = "ph"; ph.setAttribute("aria-hidden", "true");
+    const initials = document.createElement("span");
+    const words = it.name.match(/[\p{L}\p{N}]+/gu) || [];
+    initials.textContent = (words.length === 1 ? words[0].slice(0, 2) : words.slice(0, 2).map(w => w[0]).join("")).toUpperCase() || "?";
+    ph.append(initials);
+    const img = document.createElement("img");
+    img.alt = it.name; img.loading = "lazy"; if (it.img) img.src = it.img;
+    img.onerror = () => img.replaceWith(ph);
+    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = it.name;
+    const ct = document.createElement("div"); ct.className = "ct"; ct.textContent = it.cat;
+    const stk = document.createElement("div"); stk.className = "stk";
+    card.append(it.img ? img : ph, nm, ct, stk);
+
+    const unitBtns = [];
+    if (multi) {
+      const bar = document.createElement("div"); bar.className = "units";
+      units.forEach((u, idx) => {
+        const b = document.createElement("button"); b.textContent = u;
+        if (idx === 0) b.className = "on";
+        b.onclick = () => { cur = idx; unitBtns.forEach((x, n) => x.classList.toggle("on", n === idx)); redraw(); };
+        unitBtns.push(b); bar.append(b);
+      });
+      card.append(bar);
+    }
+
+    const ctl = document.createElement("div"); ctl.className = "ctl";
+    const add = document.createElement("button"); add.className = "add"; add.textContent = "Add to order";
+    const q = document.createElement("div"); q.className = "qty";
+    const minus = document.createElement("button"); minus.textContent = "−"; minus.setAttribute("aria-label", "Remove one: " + it.name);
+    const val = document.createElement("span"); val.textContent = "0";
+    const plus = document.createElement("button"); plus.textContent = "+"; plus.setAttribute("aria-label", "Add one: " + it.name);
+    q.append(minus, val, plus); ctl.append(add, q); card.append(ctl);
+
+    const sum = document.createElement("div"); sum.className = "sum"; if (multi) card.append(sum);
+
+    const k = () => key(it.name, units[cur]);
+    const total = () => units.reduce((s, u) => s + qty[key(it.name, u)], 0);
+    const size = u => (it.sizes && it.sizes[u]) || 1;
+    const baseTotal = () => units.reduce((s, u) => s + qty[key(it.name, u)] * size(u), 0);
+    function applyStock() {
+      const l = left(it.name);
+      card.classList.toggle("out", l <= 0);
+      stk.textContent = l <= 0 ? "Out of stock" : (l !== Infinity ? l.toLocaleString() + " available" : "Stock unconfirmed");
+      plus.disabled = add.disabled = l <= 0 || baseTotal() + size(units[cur]) > l;
+      minus.disabled = qty[k()] === 0;
+    }
+    function redraw() {
+      applyStock();
+      val.textContent = qty[k()];
+      card.classList.toggle("in", total() > 0);
+      if (multi) sum.textContent = units.filter(u => qty[key(it.name, u)] > 0).map(u => qty[key(it.name, u)] + " " + u).join(" + ");
+      refresh();
+    }
+    const set = n => {
+      n = Math.max(0, n);
+      const others = baseTotal() - qty[k()] * size(units[cur]);
+      if (n > qty[k()] && others + n * size(units[cur]) > left(it.name)) { stk.textContent = "Not enough in stock"; return; }
+      qty[k()] = n; invalidateDraft(); redraw();
+    };
+    add.onclick = () => set(1);
+    minus.onclick = () => set(qty[k()] - 1);
+    plus.onclick = () => set(qty[k()] + 1);
+
+    $("grid").append(card);
+    cards.push({card, it, redraw, applyStock});
+    redraw();
+  });
+  filter();
+  $("loadnote").style.display = ITEMS.length ? "none" : "block";
+}
+
+function filter() {
+  const t = $("search").value.trim().toLowerCase();
+  let shown = 0;
+  cards.forEach(c => {
+    const ok = (activeCat === "All" || c.it.cat === activeCat) && (!t || c.it.name.toLowerCase().includes(t));
+    c.card.style.display = ok ? "" : "none";
+    if (ok) shown++;
+  });
+  $("empty").style.display = shown ? "none" : "block";
+}
+$("search").addEventListener("input", filter);
+
+function renderCustom() {
+  $("reqList").textContent = "";
+  custom.forEach((c, i) => {
+    const row = document.createElement("div"); row.className = "cust";
+    const left = document.createElement("span");
+    const tag = document.createElement("span"); tag.className = "newtag"; tag.textContent = "NEW";
+    left.append(tag, document.createTextNode(c.n + " × " + c.name));
+    const x = document.createElement("button"); x.textContent = "×"; x.setAttribute("aria-label", "Remove");
+    x.onclick = () => { custom.splice(i, 1); invalidateDraft(); renderCustom(); };
+    row.append(left, x); $("reqList").append(row);
+  });
+  refresh();
+}
+$("reqAdd").onclick = () => {
+  const name = $("reqName").value.trim();
+  const n = Math.max(1, parseInt($("reqQty").value, 10) || 1);
+  if (!name) { $("reqName").focus(); return; }
+  custom.push({name, n}); invalidateDraft();
+  $("reqName").value = ""; $("reqQty").value = 1;
+  renderCustom();
+};
+$("reqNew").onclick = () => {
+  $("reqName").value = $("search").value.trim();
+  $("reqBox").scrollIntoView({behavior: "smooth", block: "center"});
+  $("reqName").focus();
+};
+
+// Live item list + stock from the Inventory tab (stock counted in single pieces)
+let stock = null;
+function fromStockMap(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const entries = Object.entries(value);
+  if (!entries.every(([k, v]) => k.trim() && typeof v === "number" && Number.isSafeInteger(v) && v >= 0)) return null;
+  const map = new Map(entries.map(([name, stock]) => [name.trim().toLowerCase(), {name:name.trim(), stock}]));
+  const configured = new Set();
+  const items = ORIGINAL_ITEMS.filter(it => map.has(it.name.toLowerCase())).map(it => {
+    const k = it.name.toLowerCase(); configured.add(k);
+    return {...it, stock:map.get(k).stock};
+  });
+  for (const [k, row] of map) if (!configured.has(k)) items.push({...row, cat:"Other"});
+  return items;
+}
+function left(name) {
+  if (!stock) return Infinity;
+  const v = stock[name.trim().toLowerCase()];
+  return v === undefined ? Infinity : v;
+}
+function normalizeItems(list) {
+  return list.map(x => ({
+    name: String(x.name),
+    stock: Number(x.stock) || 0,
+    cat: x.cat || "Other",
+    img: x.img ? (/^(https?:|\/?images\/)/i.test(x.img) ? x.img : "images/" + x.img) : "",
+    emoji: x.emoji || "📦",
+    units: x.units && x.units.length ? x.units : undefined,
+    sizes: x.sizes || {}
+  }));
+}
+function useCatalog(list) {
+  ITEMS = normalizeItems(list);
+  stock = Object.create(null);
+  ITEMS.forEach(i => stock[i.name.trim().toLowerCase()] = i.stock);
+}
+let loadRevision = 0;
+$("refreshStock").onclick = () => loadStock();
+async function loadStock() {
+  const revision = ++loadRevision;
+  if (!SCRIPT_URL) {
+    stockConfirmed = false;
+    $("inventoryStatus").textContent = "Stock is not connected. The list shows sample items only.";
+    return;
+  }
+  try {
+    const response = await fetch(SCRIPT_URL,{cache:"no-store"});
+    if (!response.ok) throw Error("Inventory check failed");
+    const j = await response.json();
+    if (revision !== loadRevision) return;
+    const list = j && Array.isArray(j.items) ? j.items : fromStockMap(j);
+    if (!list) throw Error("Unexpected inventory response");
+    stockConfirmed = true;
+    useCatalog(list);
+    try { localStorage.setItem("mej_catalog", JSON.stringify(list)); } catch (e) {}
+    buildMarket();
+    $("inventoryStatus").textContent = list.length ? "Available stock from Inventory · refreshed just now" : "The Inventory tab has no items yet.";
+  } catch (e) {
+    if (revision !== loadRevision) return;
+    stockConfirmed = false;
+    $("inventoryStatus").textContent = "Could not verify available stock. Try refreshing before ordering catalog items.";
+  }
+}
+// Start: show the last known list instantly (or the backup list), then refresh from the sheet
+(function start() {
+  if (SCRIPT_URL) {
+    try {
+      const cached = JSON.parse(localStorage.getItem("mej_catalog") || "null");
+      if (Array.isArray(cached)) useCatalog(cached);
+    } catch (e) {}
+  }
+  buildMarket();
+  loadStock();
+})();
+
+// every chosen item+unit as {label, n}
+function chosen() {
+  const out = [];
+  ITEMS.forEach(it => {
+    const units = it.units && it.units.length ? it.units : ["each"];
+    units.forEach(u => {
+      const n = qty[key(it.name, u)];
+      if (n > 0) out.push({label: u === "each" ? it.name : it.name + " (" + u + ")", n, item: it.name, unit: u, base: n * ((it.sizes && it.sizes[u]) || 1)});
+    });
+  });
+  return out;
+}
+function refresh() {
+  const n = chosen().length + custom.length;
+  $("bar").style.display = n ? "block" : "none";
+  $("open").textContent = "Review order (" + n + " line" + (n > 1 ? "s" : "") + ")";
+}
+
+function msg(text, cls) { $("msg").textContent = text; $("msg").className = "msg " + (cls || ""); }
+
+$("open").onclick = () => {
+  $("lines").textContent = "";
+  chosen().forEach(c => {
+    const l = document.createElement("div"); l.className = "line";
+    const a = document.createElement("span"); a.textContent = c.label;
+    const b = document.createElement("strong"); b.textContent = "× " + c.n;
+    l.append(a, b); $("lines").append(l);
+  });
+  custom.forEach(c => {
+    const l = document.createElement("div"); l.className = "line";
+    const a = document.createElement("span");
+    const tag = document.createElement("span"); tag.className = "newtag"; tag.textContent = "NEW";
+    a.append(tag, document.createTextNode(c.name));
+    const b = document.createElement("strong"); b.textContent = "× " + c.n;
+    l.append(a, b); $("lines").append(l);
+  });
+  const day = cairoDay();
+  $("useDate").min = day;
+  $("useDate").max = new Date(Date.parse(day+"T12:00:00Z") + 365*86400000).toISOString().slice(0,10);
+  msg("");
+  $("panel").style.display = "flex";
+  $("useDate").focus();
+};
+$("close").onclick = () => { $("panel").style.display = "none"; };
+
+$("useDate").addEventListener("change",invalidateDraft);
+$("note").addEventListener("input",invalidateDraft);
+let sendBusy = false;
+$("send").onclick = async () => {
+  if (sendBusy) return;
+  const list = chosen().map(c => c.n + " x " + c.label).concat(custom.map(c => "NEW REQUEST: " + c.n + " x " + c.name));
+  if (!list.length) { msg("Your order is empty.", "err"); return; }
+  const useDate = $("useDate").value;
+  if (!useDate || !$("useDate").checkValidity()) { msg("Choose a valid use date.", "err"); $("useDate").focus(); return; }
+  if (!stockConfirmed && chosen().length) { msg("Stock could not be verified. Refresh the page before ordering catalog items.", "err"); return; }
+  if (!SCRIPT_URL) { msg("The site is not connected yet. Ask an admin to finish the setup.", "err"); return; }
+  sendBusy = true;
+  for (const id of ["send","close","note","useDate"]) $(id).disabled = true;
+  try {
+    orderRequestId ||= crypto.randomUUID();
+    const res = await api({action: "order", token: getToken(), requestId:orderRequestId, useDate:useDate, note: $("note").value.trim(),
+      lines: chosen().map(c => ({item: c.item, unit: c.unit, qty: c.n})),
+      custom: custom.map(c => ({name: c.name, qty: c.n}))});
+    if (res.error === "AUTH") { $("send").disabled = false; $("panel").style.display = "none"; logout("Your session expired. Please log in again."); return; }
+    if (!res.ok) { msg(res.error || "Could not send the order.", "err"); $("send").disabled = false; loadStock(); return; }
+    Object.keys(qty).forEach(k => qty[k] = 0);
+    cards.forEach(c => c.redraw());
+    custom.length = 0; renderCustom();
+    loadStock();
+    $("note").value = ""; $("useDate").value = ""; invalidateDraft();
+    $("panel").style.display = "none";
+    $("toast").textContent = "Order sent! Thank you, " + acctName() + ".";
+    $("toast").style.display = "block";
+    setTimeout(() => { $("toast").style.display = "none"; }, 4000);
+  } catch (e) { msg("Could not confirm the order. Try sending this same draft again, or check My orders.", "err"); }
+  finally {
+    sendBusy = false;
+    for (const id of ["send","close","note","useDate"]) $(id).disabled = false;
+  }
+};
+
+/* ---------- Accounts ---------- */
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+};
+function getToken() { return store.get("mej_token"); }
+function acctName() { return store.get("mej_name") || ""; }
+async function api(body) {
+  const r = await fetch(SCRIPT_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body)});
+  return await r.json();
+}
+function aMsg(t, cls) { $("aMsg").textContent = t || ""; $("aMsg").className = "msg " + (cls || ""); }
+function enterApp() {
+  $("auth").style.display = "none";
+  $("acctbar").style.display = "flex";
+  $("hello").textContent = acctName();
+  if (targetReturn) openHistory(targetReturn);
+}
+function logout(m) {
+  store.del("mej_token"); store.del("mej_name");
+  Object.keys(qty).forEach(k => qty[k] = 0);
+  cards.forEach(c => c.redraw());
+  custom.length = 0; renderCustom();
+  for (const id of ["note", "reqName", "aName", "search"]) $(id).value = "";
+  $("reqQty").value = 1; $("useDate").value = ""; invalidateDraft();
+  $("toast").style.display = "none";
+  $("panel").style.display = $("hpanel").style.display = "none";
+  $("lines").textContent = $("hlist").textContent = $("hello").textContent = "";
+  filter();
+  $("acctbar").style.display = "none";
+  $("auth").style.display = "flex";
+  $("aPass").value = "";
+  aMsg(m || "", m ? "err" : "");
+}
+
+let mode = "login";
+function setMode(m) {
+  mode = m;
+  $("tabLogin").classList.toggle("on", m === "login");
+  $("tabReg").classList.toggle("on", m === "register");
+  $("signupHint").hidden = m !== "register";
+  $("aGo").textContent = m === "register" ? "Send signup request" : "Log in";
+  $("aPass").autocomplete = m === "register" ? "new-password" : "current-password";
+  aMsg("");
+}
+$("tabLogin").onclick = () => setMode("login");
+$("tabReg").onclick = () => setMode("register");
+
+$("aGo").onclick = async () => {
+  const name = $("aName").value.trim(), password = $("aPass").value;
+  if (!name || !password) { aMsg("Please fill in your name and password.", "err"); return; }
+  if (!SCRIPT_URL) { aMsg("The site is not connected yet. Ask an admin to finish the setup.", "err"); return; }
+  const action=mode;
+  for (const id of ["aGo","tabLogin","tabReg"]) $(id).disabled=true;
+  aMsg("Please wait…");
+  try {
+    if (action === "register" && password.length < 12) { aMsg("Use at least 12 characters for your password.", "err"); return; }
+    const res = await api({action, name, password});
+    if (!res.ok) { aMsg(res.error || "Something went wrong.", "err"); }
+    else if (action === "register" && res.pending === true) {
+      $("aPass").value = "";
+      setMode("login");
+      aMsg("Signup requested. You can log in once a store admin approves your account.","ok");
+    } else if (action === "login" && typeof res.token === "string" && res.token && typeof res.name === "string" && res.name) {
+      store.set("mej_token", res.token); store.set("mej_name", res.name);
+      $("aPass").value = ""; aMsg("");
+      enterApp(); loadStock();
+    } else {
+      aMsg("The site and Apps Script are on different versions. Ask a store admin.","err");
+    }
+  } catch (e) { aMsg("Could not connect. Check your internet and try again.", "err"); }
+  finally { for (const id of ["aGo","tabLogin","tabReg"]) $(id).disabled=false; }
+};
+["aName", "aPass"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("aGo").click(); }));
+
+$("logoutBtn").onclick = () => logout("");
+
+function historyMsg(text, bad = false) {
+  $("historyMsg").textContent = text;
+  $("historyMsg").className = "msg " + (bad ? "err" : "ok");
+}
+function renderReturnForm(order, row) {
+  const wrap=document.createElement("div"); wrap.className="return-controls";
+  const intro=document.createElement("p"); intro.textContent="Enter unused individual pieces, not packs. Submit one report for this order.";
+  wrap.append(intro);
+  const inputs=order.reserved.map((line,i)=>{
+    const field=document.createElement("div"); field.className="return-row";
+    const label=document.createElement("label"), hint=document.createElement("small"), input=document.createElement("input");
+    input.id="return-"+order.id+"-"+i; input.type="number"; input.min=0; input.max=line.pieces; input.step=1; input.value="0"; input.required=true;
+    label.htmlFor=input.id; label.textContent=line.item; hint.textContent=line.pieces+" pieces reserved"; label.append(hint);
+    field.append(label,input); wrap.append(field); return {item:line.item,input};
+  });
+  const save=document.createElement("button"), none=document.createElement("button");
+  save.className="send"; save.textContent="Save leftovers";
+  none.className="close"; none.textContent="No leftovers";
+  async function submit(noneSelected) {
+    if (!noneSelected && inputs.some(x=>!x.input.checkValidity())) { inputs.find(x=>!x.input.checkValidity()).input.reportValidity(); return; }
+    const lines=noneSelected ? [] : inputs.map(x=>({item:x.item,pieces:Number(x.input.value)}));
+    if (!noneSelected && !lines.some(x=>x.pieces>0)) { historyMsg("Enter a quantity or select No leftovers.",true); return; }
+    save.disabled=none.disabled=true;
+    historyMsg("Saving…");
+    try {
+      const res=await api({action:"return",token:getToken(),orderId:order.id,lines:lines});
+      if (res.error==="AUTH") {logout("Your session expired. Please log in again.");return;}
+      if (!res.ok) {historyMsg(res.error || "Could not save leftovers.",true);return;}
+      await loadStock();
+      await openHistory(order.id);
+      historyMsg(res.alreadyRecorded ? "A leftovers report is already saved for this order." : noneSelected ? "Saved: no leftovers." : "Leftovers saved. Available stock is updated.");
+    } catch(e) {historyMsg("Could not confirm the leftovers report. Try again.",true);}
+    finally {save.disabled=none.disabled=false;}
+  }
+  save.onclick=()=>submit(false); none.onclick=()=>submit(true);
+  wrap.append(save,none); row.append(wrap); inputs[0]?.input.focus();
+}
+async function openHistory(pick = "") {
+  $("hpanel").style.display="flex"; $("hlist").textContent="Loading…"; historyMsg("");
+  try {
+    const res=await api({action:"history",token:getToken(),orderId:pick});
+    if (res.error === "AUTH") {logout("Your session expired. Please log in again.");return;}
+    if (!res.ok || !Array.isArray(res.orders)) {$("hlist").textContent="Could not load your orders.";return;}
+    $("hlist").replaceChildren();
+    if (!res.orders.length) {$("hlist").textContent="You haven't sent any orders yet.";return;}
+    let highlighted=false;
+    for (const o of res.orders) {
+      const row=document.createElement("div"); row.className="hrow";
+      const top=document.createElement("div"), when=document.createElement("small"), st=document.createElement("span");
+      when.textContent=new Date(o.time).toLocaleString(); st.className="stat"; st.textContent=o.status || "New";
+      top.append(when,st);
+      const body=document.createElement("div"); body.textContent=o.items;
+      row.append(top,body);
+      if (o.useDate) {const date=document.createElement("div"); date.className="return-date"; date.textContent="Use date: "+prettyDay(o.useDate); row.append(date);}
+      if (o.returnRecorded) {const done=document.createElement("div"); done.className="return-date"; done.textContent="Leftovers recorded"; row.append(done);}
+      if (o.canReturn) {
+        const action=document.createElement("button"); action.className="close"; action.textContent="Report leftovers";
+        action.onclick=()=>{action.remove(); renderReturnForm(o,row);}; row.append(action);
+      }
+      $("hlist").append(row);
+      if (pick && o.id===pick) { $("hlist").prepend(row); highlighted=true; }
+    }
+    if (pick && !highlighted) historyMsg("That order is not available for this account.",true);
+  } catch (e) { $("hlist").textContent="Could not load your orders."; }
+}
+$("histBtn").onclick=()=>openHistory();
+$("hclose").onclick=()=>{$("hpanel").style.display="none"; $("histBtn").focus();};
+
+if (getToken()) {
+  enterApp();
+  if (SCRIPT_URL) api({action: "history", token: getToken()}).then(r => { if (r.error === "AUTH") logout("Your session expired. Please log in again."); }).catch(() => {});
+}
+</script>
+</body>
+</html>
