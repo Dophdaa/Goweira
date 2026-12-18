@@ -124,6 +124,8 @@ input[type=text],input[type=password],input[type=email],textarea{width:100%;padd
 .srow.hiderow{border-bottom:0;padding:2px 0 8px}
 .srow.hiderow label{display:flex;align-items:center;gap:6px;margin:0;font-weight:500;font-size:.8rem;color:var(--muted)}
 .srow.hiderow input{width:auto}
+.srow.warnrow{display:block;background:#fff6e0;border:1px solid #e6c976;border-radius:10px;padding:10px;margin:0 0 10px;font-size:.82rem}
+.srow.warnrow b{display:block;margin-bottom:4px}
 .retbox{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;font-size:.85rem}
 .retbox b{display:block;margin-bottom:4px}
 .lrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -604,7 +606,7 @@ async function loadItemPhoto(it) {
     return src;
   } catch (e) { return ""; }
 }
-let loadRevision = 0, appBuild = "";
+let loadRevision = 0, appBuild = "", inventoryWarnings = [];
 $("refreshStock").onclick = () => loadStock();
 async function loadStock() {
   const revision = ++loadRevision;
@@ -620,13 +622,15 @@ async function loadStock() {
     if (revision !== loadRevision) return;
     if (j && j.theme) applyTheme(j.theme);
     if (j && j.build) appBuild = String(j.build);
+    inventoryWarnings = j && Array.isArray(j.warnings) ? j.warnings : [];
     const list = j && Array.isArray(j.items) ? j.items : fromStockMap(j);
     if (!list) throw Error("Unexpected inventory response");
     stockConfirmed = true;
     useCatalog(list);
     try { localStorage.setItem("mej_catalog", JSON.stringify(list)); } catch (e) {}
     buildMarket();
-    $("inventoryStatus").textContent = list.length ? "Available stock from Inventory · refreshed just now" : "The Inventory tab has no items yet.";
+    $("inventoryStatus").textContent = (list.length ? "Available stock from Inventory · refreshed just now" : "The Inventory tab has no items yet.")
+      + (inventoryWarnings.length ? " · " + inventoryWarnings.length + " to check on the sheet" : "");
   } catch (e) {
     if (revision !== loadRevision) return;
     stockConfirmed = false;
@@ -1549,6 +1553,16 @@ let showHidden = false;
 function renderStockList() {
   const box = $("stockList"); box.textContent = "";
   if (!ITEMS.length) { box.textContent = "The catalog is still loading."; return; }
+  if (inventoryWarnings.length) {
+    const warn = document.createElement("div"); warn.className = "srow warnrow";
+    const t = document.createElement("b"); t.textContent = inventoryWarnings.length === 1 ? "One thing to check on the Inventory tab" : inventoryWarnings.length + " things to check on the Inventory tab";
+    warn.append(t);
+    inventoryWarnings.forEach(w => {
+      const line = document.createElement("div"); line.className = "return-date"; line.textContent = w.text || (w.item + " on row " + w.row);
+      warn.append(line);
+    });
+    box.append(warn);
+  }
   const bar = document.createElement("div"); bar.className = "srow hiderow";
   const label = document.createElement("label"); label.htmlFor = "showHidden";
   label.textContent = "Show items removed from the store";
