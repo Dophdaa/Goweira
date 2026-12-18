@@ -353,7 +353,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       <h3 class="mtitle">Waiting for access</h3>
       <div id="accessList">Loading…</div>
       <h3 class="mtitle">Who can do what</h3>
-      <p class="next-hint">Change someone's role here instead of editing the Role column by hand. Only an Admin can do this, and the last Admin cannot be stepped down, so there is always someone who can approve accounts.</p>
+      <p class="next-hint">Change someone's role here instead of editing the Role column by hand. An Accompo can make someone a Respo or a J.K.; only an Admin can make an Accompo or an Admin, and the last Admin cannot be stepped down, so there is always someone who can approve accounts.</p>
       <div id="roleList">Loading…</div>
     </div>
     <div class="msg" id="mmsg" role="status"></div>
@@ -386,7 +386,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 /* ============ 1) PASTE YOUR GOOGLE SCRIPT LINK (ends in /exec) BETWEEN THE QUOTES ============ */
 // The page's own version, so a page older than the Apps Script is impossible to miss: the profile and
 // the Manage panel show both numbers, and they only match when both halves were deployed.
-const PAGE_BUILD = "2026-12-18.10";
+const PAGE_BUILD = "2026-12-18.12";
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtchGpiwC1jFevCcCC0e_fC8_lejxgdwgirqfUx7CQfOajWij4LVO0Am5KrJ0gEXwFnA/exec";
 
 /* ============ 2) YOUR MATERIALS ============
@@ -1403,7 +1403,7 @@ function fulfilCard(o) {
     set.onclick = () => fulfilAct("adminStatus", o.id, { status: sel.value }, set);
     actions.append(sel, set);
   }
-  if (canAdmin()) {
+  if (canOversee()) {
     const who = document.createElement("select");
     const back = document.createElement("option"); back.value = ""; back.textContent = "Back to the queue";
     who.append(back);
@@ -1566,11 +1566,11 @@ async function openManage() {
   $("mtabReports").hidden = !canManage();
   $("mtabAdd").hidden = !canManage();
   $("mtabLook").hidden = !canAdmin();
-  $("mtabAccess").hidden = !canAdmin();
+  $("mtabAccess").hidden = !canOversee();
   if (canManage()) { mShow("reports"); loadReports(reportRange); }
   else { mShow("stock"); }
   renderStockList();
-  if (canAdmin()) { loadPending(); loadRoles(); }
+  if (canOversee()) { loadPending(); loadRoles(); }
   $("mbuild").textContent = "Page build " + PAGE_BUILD + " · Apps Script " + (appBuild || "build not read yet");
 }
 $("manageBtn").onclick = () => { $("acctMenu").hidden = true; openManage(); };
@@ -1765,7 +1765,7 @@ $("nSave").onclick = async () => {
 const ROLE_WORDS_ = { jk: "J.K.", respo: "Respo", accompo: "Accompo", admin: "Admin" };
 async function loadRoles() {
   const box = $("roleList");
-  if (!canAdmin()) { box.textContent = "Only an Admin can change roles."; return; }
+  if (!canOversee()) { box.textContent = "Only an Accompo or an Admin can change roles."; return; }
   box.textContent = "Loading…";
   try {
     const r = await api({action: "accessList", token: getToken()});
@@ -1778,6 +1778,12 @@ async function loadRoles() {
       const row = document.createElement("div"); row.className = "arow";
       const who = document.createElement("span");
       who.textContent = a.name + (a.name === me ? " (you)" : "") + (a.email ? " · " + a.email : "") + (a.waiting ? " · waiting for approval" : "");
+      // A role the caller may not hand out is shown as plain text rather than a picker that would refuse.
+      if (roles.indexOf(a.role) === -1) {
+        const fixed = document.createElement("span"); fixed.textContent = ROLE_WORDS_[a.role] || a.role;
+        row.append(who, fixed); box.append(row);
+        return;
+      }
       const sel = document.createElement("select");
       sel.setAttribute("aria-label", "Role for " + a.name);
       roles.forEach(k => { const op = document.createElement("option"); op.value = k; op.textContent = ROLE_WORDS_[k] || k; sel.append(op); });
@@ -1805,7 +1811,7 @@ async function loadRoles() {
 }
 async function loadPending() {
   const box = $("accessList");
-  if (!canAdmin()) { box.textContent = "Only an Admin can approve access."; return; }
+  if (!canOversee()) { box.textContent = "Only an Accompo or an Admin can approve access."; return; }
   box.textContent = "Loading…";
   try {
     const r = await api({action: "pendingSignups", token: getToken()});
@@ -1819,7 +1825,15 @@ async function loadPending() {
       const no = document.createElement("button"); no.className = "linkbtn"; no.textContent = "Reject";
       const decide = async (approve) => {
         const res = await api({action: "decideSignup", token: getToken(), name: p.name, approve: approve});
-        $("mmsg").textContent = res.ok ? (approve ? "Approved " + p.name + "." : "Rejected " + p.name + ".") : (res.error || "Could not save that.");
+        if (res.ok) {
+          const mail = res.email || {};
+          $("mmsg").textContent = (approve ? "Approved " + p.name + "." : "Rejected " + p.name + ".")
+            + (mail.sent ? " Emailed " + mail.to + "."
+              : mail.to ? " The email was not sent: " + (mail.reason || "check the mail settings.")
+              : " No email on file, so nobody was told.");
+        } else {
+          $("mmsg").textContent = res.error || "Could not save that.";
+        }
         $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
         if (res.ok) loadPending();
       };
