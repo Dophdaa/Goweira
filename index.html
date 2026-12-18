@@ -24,6 +24,7 @@ input[type=text],input[type=password],textarea{width:100%;padding:11px;border:1p
 .ph span{display:grid;place-items:center;width:58px;height:58px;border:1px solid currentColor;border-radius:14px;background:var(--card)}
 .prod .nm{padding:10px 10px 4px;font-weight:600;font-size:.95rem;flex:1}
 .prod .ct{padding:0 10px;color:var(--muted);font-size:.78rem}
+.rtag{margin-left:6px;padding:1px 6px;border-radius:99px;border:1px solid var(--line);font-size:.68rem;color:var(--muted)}
 .ctl{padding:10px}
 .add{width:100%;padding:9px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
 .qty{display:none;align-items:center;justify-content:space-between}
@@ -94,14 +95,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </head>
 <body>
 <header>
-  <h1>🛍️ M.E.J. Super Market</h1>
+  <h1>🛍️ M.E.J. Supply Market</h1>
   <p>J.K., pick what you need from storage.</p>
   <div class="acctbar" id="acctbar"><span id="hello"></span><button id="histBtn">My orders</button><button id="logoutBtn">Log out</button></div>
 </header>
 
 <div id="auth">
   <div class="box">
-    <h2>🛍️ M.E.J. Super Market</h2>
+    <h2>🛍️ M.E.J. Supply Market</h2>
     <p style="margin:0;color:var(--muted)">Log in with your J.K. account to order.</p>
     <div class="tabs"><button id="tabLogin" class="on">Log in</button><button id="tabReg">Request account</button></div>
     <input type="text" id="aName" placeholder="Your name" autocomplete="username">
@@ -161,7 +162,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <script>
 /* ============ 1) PASTE YOUR GOOGLE SCRIPT LINK (ends in /exec) BETWEEN THE QUOTES ============ */
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtchGpiwC1jFevCcCC0e_fC8_lejxgdwgirqfUx7CQfOajWij4LVO0Am5KrJ0gEXwFnA/exec";
+const SCRIPT_URL = "";
 
 /* ============ 2) YOUR MATERIALS ============
    name  = what volunteers see
@@ -176,18 +177,18 @@ let ITEMS = [
   {name:"Colored paper", units:["sheet","pack"], sizes:{pack:100}, cat:"Paper & Cardboard", img:"images/colored-paper.jpg", emoji:"🟧"},
   {name:"Colored cardboard", cat:"Paper & Cardboard", img:"images/cardboard.jpg", emoji:"📦"},
   {name:"Notebooks", cat:"Paper & Cardboard", img:"images/notebooks.jpg", emoji:"📓"},
-  {name:"Glue guns", cat:"Glue & Tape", img:"images/glue-gun.jpg", emoji:"🔫"},
+  {name:"Glue guns", cat:"Glue & Tape", img:"images/glue-gun.jpg", emoji:"🔫", type:"reusable"},
   {name:"Glue sticks (for glue guns)", units:["single","pack"], sizes:{pack:10}, cat:"Glue & Tape", img:"images/glue-sticks.jpg", emoji:"🕯️"},
   {name:"Liquid glue", cat:"Glue & Tape", img:"images/liquid-glue.jpg", emoji:"🧴"},
   {name:"Duct tape", cat:"Glue & Tape", img:"images/duct-tape.jpg", emoji:"🩹"},
   {name:"Scotch tape", cat:"Glue & Tape", img:"images/scotch-tape.jpg", emoji:"📎"},
   {name:"Markers", units:["single","pack"], sizes:{pack:12}, cat:"Drawing & Writing", img:"images/markers.jpg", emoji:"🖍️"},
-  {name:"Pencils", units:["single","pack"], sizes:{pack:12}, cat:"Drawing & Writing", img:"images/pencils.jpg", emoji:"✏️"},
+  {name:"Pencils", units:["single","pack"], sizes:{pack:12}, cat:"Drawing & Writing", img:"images/pencils.jpg", emoji:"✏️", type:"reusable"},
   {name:"Erasers", cat:"Drawing & Writing", img:"images/erasers.jpg", emoji:"🧽"},
   {name:"Paint", cat:"Drawing & Writing", img:"images/paint.jpg", emoji:"🎨"},
-  {name:"Scissors", cat:"Tools", img:"images/scissors.jpg", emoji:"✂️"},
-  {name:"Rulers", cat:"Tools", img:"images/rulers.jpg", emoji:"📏"},
-  {name:"Staplers", cat:"Tools", img:"images/stapler.jpg", emoji:"📌"}
+  {name:"Scissors", cat:"Tools", img:"images/scissors.jpg", emoji:"✂️", type:"reusable"},
+  {name:"Rulers", cat:"Tools", img:"images/rulers.jpg", emoji:"📏", type:"reusable"},
+  {name:"Staplers", cat:"Tools", img:"images/stapler.jpg", emoji:"📌", type:"reusable"}
 ];
 /* ================================================ */
 
@@ -231,6 +232,7 @@ function buildMarket() {
 
   ITEMS.forEach(it => {
     const units = it.units && it.units.length ? it.units : ["each"];
+    const reusable = it.type === "reusable";
     const multi = units.length > 1;
     let cur = 0;
     units.forEach(u => qty[key(it.name, u)] = qty[key(it.name, u)] || 0);
@@ -246,6 +248,7 @@ function buildMarket() {
     img.onerror = () => img.replaceWith(ph);
     const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = it.name;
     const ct = document.createElement("div"); ct.className = "ct"; ct.textContent = it.cat;
+    if (reusable) { const badge = document.createElement("span"); badge.className = "rtag"; badge.textContent = "Reusable"; ct.append(badge); }
     const stk = document.createElement("div"); stk.className = "stk";
     card.append(it.img ? img : ph, nm, ct, stk);
 
@@ -277,9 +280,15 @@ function buildMarket() {
     const baseTotal = () => units.reduce((s, u) => s + qty[key(it.name, u)] * size(u), 0);
     function applyStock() {
       const l = left(it.name);
-      card.classList.toggle("out", l <= 0);
-      stk.textContent = l <= 0 ? "Out of stock" : (l !== Infinity ? l.toLocaleString() + " available" : "Stock unconfirmed");
-      plus.disabled = add.disabled = l <= 0 || baseTotal() + size(units[cur]) > l;
+      if (reusable) {
+        card.classList.remove("out");
+        stk.textContent = l === Infinity ? "Stock unconfirmed" : l.toLocaleString() + " in circulation";
+        plus.disabled = add.disabled = l === Infinity;
+      } else {
+        card.classList.toggle("out", l <= 0);
+        stk.textContent = l <= 0 ? "Out of stock" : (l !== Infinity ? l.toLocaleString() + " available" : "Stock unconfirmed");
+        plus.disabled = add.disabled = l <= 0 || baseTotal() + size(units[cur]) > l;
+      }
       minus.disabled = qty[k()] === 0;
     }
     function redraw() {
@@ -291,8 +300,10 @@ function buildMarket() {
     }
     const set = n => {
       n = Math.max(0, n);
-      const others = baseTotal() - qty[k()] * size(units[cur]);
-      if (n > qty[k()] && others + n * size(units[cur]) > left(it.name)) { stk.textContent = "Not enough in stock"; return; }
+      if (!reusable) {
+        const others = baseTotal() - qty[k()] * size(units[cur]);
+        if (n > qty[k()] && others + n * size(units[cur]) > left(it.name)) { stk.textContent = "Not enough in stock"; return; }
+      }
       qty[k()] = n; invalidateDraft(); redraw();
     };
     add.onclick = () => set(1);
@@ -358,7 +369,7 @@ function fromStockMap(value) {
     const k = it.name.toLowerCase(); configured.add(k);
     return {...it, stock:map.get(k).stock};
   });
-  for (const [k, row] of map) if (!configured.has(k)) items.push({...row, cat:"Other"});
+  for (const [k, row] of map) if (!configured.has(k)) items.push({...row, cat:"Other", type:"consumable"});
   return items;
 }
 function left(name) {
@@ -367,15 +378,22 @@ function left(name) {
   return v === undefined ? Infinity : v;
 }
 function normalizeItems(list) {
-  return list.map(x => ({
-    name: String(x.name),
-    stock: Number(x.stock) || 0,
-    cat: x.cat || "Other",
-    img: x.img ? (/^(https?:|\/?images\/)/i.test(x.img) ? x.img : "images/" + x.img) : "",
-    emoji: x.emoji || "📦",
-    units: x.units && x.units.length ? x.units : undefined,
-    sizes: x.sizes || {}
-  }));
+  const base = new Map(ORIGINAL_ITEMS.map(i => [i.name.trim().toLowerCase(), i]));
+  return list.map(x => {
+    const b = base.get(String(x.name).trim().toLowerCase()) || {};
+    const units = (x.units && x.units.length ? x.units : b.units) || undefined;
+    const img = x.img || b.img || "";
+    return {
+      name: String(x.name),
+      stock: Number(x.stock) || 0,
+      cat: x.cat || b.cat || "Other",
+      type: (x.type || b.type) === "reusable" ? "reusable" : "consumable",
+      img: img ? (/^(https?:|\/?images\/)/i.test(img) ? img : "images/" + img) : "",
+      emoji: x.emoji || b.emoji || "📦",
+      units: units && units.length ? units : undefined,
+      sizes: x.sizes || b.sizes || {}
+    };
+  });
 }
 function useCatalog(list) {
   ITEMS = normalizeItems(list);
@@ -559,7 +577,7 @@ $("aGo").onclick = async () => {
   for (const id of ["aGo","tabLogin","tabReg"]) $(id).disabled=true;
   aMsg("Please wait…");
   try {
-    if (action === "register" && password.length < 6 ) { aMsg("Use at least 6 characters for your password.", "err"); return; }
+    if (action === "register" && password.length < 12) { aMsg("Use at least 12 characters for your password.", "err"); return; }
     const res = await api({action, name, password});
     if (!res.ok) { aMsg(res.error || "Something went wrong.", "err"); }
     else if (action === "register" && res.pending === true) {
@@ -586,32 +604,39 @@ function historyMsg(text, bad = false) {
 }
 function renderReturnForm(order, row) {
   const wrap=document.createElement("div"); wrap.className="return-controls";
-  const intro=document.createElement("p"); intro.textContent="Enter unused individual pieces, not packs. Submit one report for this order.";
+  const hasReusable = order.reserved.some(l => l.kind === "reusable");
+  const intro=document.createElement("p");
+  intro.textContent = hasReusable
+    ? "Enter unused pieces to return, and pieces that were lost. Whole pieces only, not packs. One report per order."
+    : "Enter unused individual pieces, not packs. Submit one report for this order.";
   wrap.append(intro);
   const inputs=order.reserved.map((line,i)=>{
     const field=document.createElement("div"); field.className="return-row";
     const label=document.createElement("label"), hint=document.createElement("small"), input=document.createElement("input");
+    const reusable = line.kind === "reusable";
     input.id="return-"+order.id+"-"+i; input.type="number"; input.min=0; input.max=line.pieces; input.step=1; input.value="0"; input.required=true;
-    label.htmlFor=input.id; label.textContent=line.item; hint.textContent=line.pieces+" pieces reserved"; label.append(hint);
+    label.htmlFor=input.id; label.textContent=line.item+(reusable ? " · lost" : " · returned");
+    hint.textContent=reusable ? line.pieces+" issued, count only what is lost" : line.pieces+" pieces reserved";
+    label.append(hint);
     field.append(label,input); wrap.append(field); return {item:line.item,input};
   });
   const save=document.createElement("button"), none=document.createElement("button");
-  save.className="send"; save.textContent="Save leftovers";
-  none.className="close"; none.textContent="No leftovers";
+  save.className="send"; save.textContent=hasReusable ? "Save report" : "Save leftovers";
+  none.className="close"; none.textContent=hasReusable ? "Nothing to report" : "No leftovers";
   async function submit(noneSelected) {
     if (!noneSelected && inputs.some(x=>!x.input.checkValidity())) { inputs.find(x=>!x.input.checkValidity()).input.reportValidity(); return; }
     const lines=noneSelected ? [] : inputs.map(x=>({item:x.item,pieces:Number(x.input.value)}));
-    if (!noneSelected && !lines.some(x=>x.pieces>0)) { historyMsg("Enter a quantity or select No leftovers.",true); return; }
+    if (!noneSelected && !lines.some(x=>x.pieces>0)) { historyMsg("Enter a quantity or select " + (hasReusable ? "Nothing to report" : "No leftovers") + ".",true); return; }
     save.disabled=none.disabled=true;
     historyMsg("Saving…");
     try {
       const res=await api({action:"return",token:getToken(),orderId:order.id,lines:lines});
       if (res.error==="AUTH") {logout("Your session expired. Please log in again.");return;}
-      if (!res.ok) {historyMsg(res.error || "Could not save leftovers.",true);return;}
+      if (!res.ok) {historyMsg(res.error || "Could not save this report.",true);return;}
       await loadStock();
       await openHistory(order.id);
-      historyMsg(res.alreadyRecorded ? "A leftovers report is already saved for this order." : noneSelected ? "Saved: no leftovers." : "Leftovers saved. Available stock is updated.");
-    } catch(e) {historyMsg("Could not confirm the leftovers report. Try again.",true);}
+      historyMsg(res.alreadyRecorded ? "A report is already saved for this order." : noneSelected ? "Saved: nothing to report." : "Report saved. Available stock is updated.");
+    } catch(e) {historyMsg("Could not confirm the report. Try again.",true);}
     finally {save.disabled=none.disabled=false;}
   }
   save.onclick=()=>submit(false); none.onclick=()=>submit(true);
@@ -634,9 +659,9 @@ async function openHistory(pick = "") {
       const body=document.createElement("div"); body.textContent=o.items;
       row.append(top,body);
       if (o.useDate) {const date=document.createElement("div"); date.className="return-date"; date.textContent="Use date: "+prettyDay(o.useDate); row.append(date);}
-      if (o.returnRecorded) {const done=document.createElement("div"); done.className="return-date"; done.textContent="Leftovers recorded"; row.append(done);}
+      if (o.returnRecorded) {const done=document.createElement("div"); done.className="return-date"; done.textContent=o.hasReusable ? "Return report recorded" : "Leftovers recorded"; row.append(done);}
       if (o.canReturn) {
-        const action=document.createElement("button"); action.className="close"; action.textContent="Report leftovers";
+        const action=document.createElement("button"); action.className="close"; action.textContent=o.hasReusable ? "Report returns and losses" : "Report leftovers";
         action.onclick=()=>{action.remove(); renderReturnForm(o,row);}; row.append(action);
       }
       $("hlist").append(row);
