@@ -33,12 +33,10 @@ input[type=text],input[type=password],textarea{width:100%;padding:11px;border:1p
 .qty button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:1.25rem;cursor:pointer}
 .qty span{font-weight:700;font-size:1.05rem}
 .prod.in{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.prod.in .add{display:none}.prod.in .qty{display:flex}
 .units{display:flex;gap:6px;padding:0 10px 8px}
 .units button{flex:1;padding:6px 4px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;font:inherit;font-size:.8rem}
 .units button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .sum{padding:0 10px 8px;font-size:.78rem;color:var(--muted)}
-.prod.multi .add{display:none}.prod.multi .qty{display:flex}
 .stk{padding:0 10px;font-size:.78rem;color:var(--muted)}
 .prod.out .stk{color:#b52b2b}
 @media(prefers-color-scheme:dark){.prod.out .stk{color:#ff9393}}
@@ -69,9 +67,16 @@ input[type=text],input[type=password],textarea{width:100%;padding:11px;border:1p
 .empty{color:var(--muted);padding:20px 0;display:none}
 #bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:none}
 #bar button{width:100%;max-width:960px;margin:0 auto;display:block;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
-#panel,#hpanel{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
-#sheet,#hsheet{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
-#sheet h2,#hsheet h2{margin:0 0 10px}
+#panel,#hpanel,#ipanel{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
+#ipanel{z-index:6}
+#sheet,#hsheet,#isheet{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#sheet h2,#hsheet h2,#isheet h2{margin:0 0 4px}
+.stepper{display:flex;gap:10px;align-items:center}
+.stepper input{flex:1;text-align:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:1.1rem;font-weight:700}
+.stepper button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:1.3rem;cursor:pointer}
+.inbar{padding:0 10px 6px;font-size:.76rem;color:var(--accent);font-weight:600}
+.linebtn{border:0;background:none;color:var(--text);font:inherit;text-align:left;padding:0;cursor:pointer;text-decoration:underline}
+.line .rm{border:0;background:none;color:#e03131;font-size:1.15rem;cursor:pointer;padding:0 2px 0 10px}
 .line{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
 label{display:block;font-weight:600;margin:14px 0 6px}
 .send{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
@@ -146,6 +151,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <div id="bar"><button id="open"></button></div>
 <div id="toast"></div>
+
+<div id="ipanel" role="dialog" aria-modal="true" aria-labelledby="ititle">
+  <div id="isheet">
+    <h2 id="ititle"></h2>
+    <p id="isub" class="next-hint"></p>
+    <div id="iopts"></div>
+    <label for="iqty">How many?</label>
+    <div class="stepper">
+      <button type="button" id="iminus" aria-label="One fewer">−</button>
+      <input type="number" id="iqty" min="0" step="1" inputmode="numeric" aria-label="Quantity">
+      <button type="button" id="iplus" aria-label="One more">+</button>
+    </div>
+    <div class="msg" id="imsg" role="status"></div>
+    <button class="send" id="iadd">Add to order</button>
+    <button class="close" id="iclose">Cancel</button>
+  </div>
+</div>
 
 <div id="panel">
   <div id="sheet">
@@ -238,15 +260,13 @@ function buildMarket() {
   ITEMS.forEach(it => {
     const units = it.units && it.units.length ? it.units : ["each"];
     const reusable = it.type === "reusable";
-    const multi = units.length > 1;
-    const colours = [...new Set(it.variants.map(v => v.colour))];
-    const materials = [...new Set(it.variants.map(v => v.material))];
-    if (!sel[it.name] || !it.variants.some(v => v.colour === sel[it.name].colour && v.material === sel[it.name].material))
-      sel[it.name] = { colour: it.variants[0].colour, material: it.variants[0].material };
-    let cur = 0;
-    it.variants.forEach(v => units.forEach(u => { const kk = key(it.name, v.colour, v.material, u); qty[kk] = qty[kk] || 0; }));
+    const colours = [...new Set(it.variants.map(v => v.colour).filter(Boolean))];
+    const materials = [...new Set(it.variants.map(v => v.material).filter(Boolean))];
+    const known = it.variants.some(v => Number.isFinite(v.stock));
+    const total = it.variants.reduce((n, v) => n + (Number.isFinite(v.stock) ? v.stock : 0), 0);
 
-    const card = document.createElement("div"); card.className = "prod" + (multi ? " multi" : "");
+    const card = document.createElement("div"); card.className = "prod";
+    card.tabIndex = 0; card.setAttribute("role", "button"); card.setAttribute("aria-label", "Choose " + it.name);
     const ph = document.createElement("div"); ph.className = "ph"; ph.setAttribute("aria-hidden", "true");
     const initials = document.createElement("span");
     const words = it.name.match(/[\p{L}\p{N}]+/gu) || [];
@@ -258,85 +278,34 @@ function buildMarket() {
     const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = it.name;
     const ct = document.createElement("div"); ct.className = "ct"; ct.textContent = it.cat;
     if (reusable) { const badge = document.createElement("span"); badge.className = "rtag"; badge.textContent = "Reusable"; ct.append(badge); }
+    const optText = [colours.length > 1 ? "colours" : "", materials.length > 1 ? "materials" : ""].filter(Boolean).join(" + ");
+    if (optText) { const badge = document.createElement("span"); badge.className = "rtag"; badge.textContent = optText; ct.append(badge); }
     const stk = document.createElement("div"); stk.className = "stk";
-    card.append(it.img ? img : ph, nm, ct, stk);
-
-    const variant = () => it.variants.find(v => v.colour === sel[it.name].colour && v.material === sel[it.name].material) || it.variants[0];
-    const k = () => key(it.name, sel[it.name].colour, sel[it.name].material, units[cur]);
-    const size = u => (it.sizes && it.sizes[u]) || 1;
-    const at = u => qty[key(it.name, sel[it.name].colour, sel[it.name].material, u)] || 0;
-    const currentTotal = () => units.reduce((s, u) => s + at(u) * size(u), 0);
-    const itemTotal = () => { let s = 0; it.variants.forEach(v => units.forEach(u => s += qty[key(it.name, v.colour, v.material, u)] || 0)); return s; };
-
-    const picker = (label, values, get, put) => {
-      const wrap = document.createElement("label"); wrap.className = "pick";
-      const cap = document.createElement("span"); cap.textContent = label;
-      const box = document.createElement("select");
-      values.forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v || "Standard"; box.append(o); });
-      box.value = get();
-      box.onchange = () => { put(box.value); invalidateDraft(); redraw(); };
-      wrap.append(cap, box); return wrap;
-    };
-    if (colours.length > 1) card.append(picker("Colour", colours, () => sel[it.name].colour, v => sel[it.name].colour = v));
-    if (materials.length > 1) card.append(picker("Material", materials, () => sel[it.name].material, v => sel[it.name].material = v));
-
-    const unitBtns = [];
-    if (multi) {
-      const bar = document.createElement("div"); bar.className = "units";
-      units.forEach((u, idx) => {
-        const b = document.createElement("button"); b.textContent = u;
-        if (idx === 0) b.className = "on";
-        b.onclick = () => { cur = idx; unitBtns.forEach((x, n) => x.classList.toggle("on", n === idx)); redraw(); };
-        unitBtns.push(b); bar.append(b);
-      });
-      card.append(bar);
-    }
-
+    const inbar = document.createElement("div"); inbar.className = "inbar";
     const ctl = document.createElement("div"); ctl.className = "ctl";
-    const add = document.createElement("button"); add.className = "add"; add.textContent = "Add to order";
-    const q = document.createElement("div"); q.className = "qty";
-    const minus = document.createElement("button"); minus.textContent = "−"; minus.setAttribute("aria-label", "Remove one: " + it.name);
-    const val = document.createElement("span"); val.textContent = "0";
-    const plus = document.createElement("button"); plus.textContent = "+"; plus.setAttribute("aria-label", "Add one: " + it.name);
-    q.append(minus, val, plus); ctl.append(add, q); card.append(ctl);
+    const choose = document.createElement("button"); choose.type = "button"; choose.className = "add"; choose.textContent = "Choose";
+    ctl.append(choose);
+    card.append(it.img ? img : ph, nm, ct, stk, inbar, ctl);
 
-    const sum = document.createElement("div"); sum.className = "sum"; if (multi) card.append(sum);
-
-    function applyStock() {
-      const v = variant(), l = v ? v.stock : Infinity;
-      if (reusable) {
-        card.classList.remove("out");
-        stk.textContent = l === Infinity ? "Stock unconfirmed" : l.toLocaleString() + " in circulation";
-        plus.disabled = add.disabled = l === Infinity;
-      } else {
-        card.classList.toggle("out", l <= 0);
-        stk.textContent = l <= 0 ? "Out of stock" : (l !== Infinity ? l.toLocaleString() + " available" : "Stock unconfirmed");
-        plus.disabled = add.disabled = l <= 0 || currentTotal() + size(units[cur]) > l;
-      }
-      minus.disabled = at(units[cur]) === 0;
-    }
     function redraw() {
-      applyStock();
-      val.textContent = at(units[cur]);
-      card.classList.toggle("in", itemTotal() > 0);
-      if (multi) sum.textContent = units.filter(u => at(u) > 0).map(u => at(u) + " " + u).join(" + ");
-      refresh();
+      const lines = [];
+      it.variants.forEach(v => units.forEach(u => {
+        const n = qty[key(it.name, v.colour, v.material, u)] || 0;
+        if (n > 0) lines.push(n + " " + ([v.colour, v.material].filter(Boolean).join("/") || "standard") + (u === "each" ? "" : " " + u));
+      }));
+      inbar.textContent = lines.length ? "In order: " + lines.join(" · ") : "";
+      card.classList.toggle("in", lines.length > 0);
+      card.classList.toggle("out", !reusable && known && total <= 0);
+      stk.textContent = known ? total.toLocaleString() + (reusable ? " in circulation" : " available") : "Stock unconfirmed";
     }
-    const set = n => {
-      n = Math.max(0, n);
-      if (!reusable) {
-        const v = variant(), l = v ? v.stock : Infinity;
-        const others = currentTotal() - at(units[cur]) * size(units[cur]);
-        if (n > at(units[cur]) && others + n * size(units[cur]) > l) { stk.textContent = "Not enough in stock"; return; }
-      }
-      qty[k()] = n; invalidateDraft(); redraw();
-    };
-    add.onclick = () => set(1);
-    minus.onclick = () => set(at(units[cur]) - 1);
-    plus.onclick = () => set(at(units[cur]) + 1);
+
+    const open = () => openItem(it);
+    card.onclick = (e) => { if (!e.target.closest("button")) open(); };
+    card.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
+    choose.onclick = open;
 
     $("grid").append(card);
-    cards.push({card, it, redraw, applyStock});
+    cards.push({card, it, redraw});
     redraw();
   });
   filter();
@@ -477,15 +446,111 @@ function refresh() {
   $("open").textContent = "Review order (" + n + " line" + (n > 1 ? "s" : "") + ")";
 }
 
+// One item at a time: tap a card, choose the variant and the amount, then Add.
+let itemCtx = null, itemReturnFocus = null;
+function closeItem() {
+  $("ipanel").style.display = "none";
+  itemCtx = null;
+  const back = itemReturnFocus; itemReturnFocus = null;
+  if (back && back.focus) { try { back.focus(); } catch (e) {} }
+}
+function openItem(it, preset) {
+  const units = it.units && it.units.length ? it.units : ["each"];
+  const pick = preset && it.variants.some(v => v.colour === preset.colour && v.material === preset.material) ? preset : null;
+  const ctx = {
+    it, units,
+    colour: pick ? pick.colour : it.variants[0].colour,
+    material: pick ? pick.material : it.variants[0].material,
+    unit: pick && units.includes(pick.unit) ? pick.unit : units[0]
+  };
+  itemCtx = ctx;
+  itemReturnFocus = document.activeElement;
+
+  $("ititle").textContent = it.name;
+  $("isub").textContent = it.cat + (it.type === "reusable" ? " · reusable, so it is issued and only losses come off the count" : "");
+  const box = $("iopts"); box.textContent = "";
+  const colours = [...new Set(it.variants.map(v => v.colour).filter(Boolean))];
+  const materials = [...new Set(it.variants.map(v => v.material).filter(Boolean))];
+  const select = (label, values, get, put) => {
+    if (values.length < 2) return;
+    const wrap = document.createElement("label"); wrap.className = "pick"; wrap.style.margin = "10px 0 0";
+    const cap = document.createElement("span"); cap.textContent = label;
+    const sel = document.createElement("select");
+    values.forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.append(o); });
+    sel.value = get();
+    sel.onchange = () => { put(sel.value); sync(); };
+    wrap.append(cap, sel); box.append(wrap);
+  };
+  select("Colour", colours, () => ctx.colour, v => ctx.colour = v);
+  select("Material", materials, () => ctx.material, v => ctx.material = v);
+  if (units.length > 1) {
+    const wrap = document.createElement("div"); wrap.className = "units"; wrap.style.padding = "10px 0 0";
+    units.forEach(u => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = u;
+      if (u === ctx.unit) b.className = "on";
+      b.onclick = () => { ctx.unit = u; [...wrap.children].forEach(x => x.classList.toggle("on", x === b)); sync(); };
+      wrap.append(b);
+    });
+    box.append(wrap);
+  }
+
+  const variant = () => it.variants.find(v => v.colour === ctx.colour && v.material === ctx.material) || it.variants[0];
+  const size = u => (it.sizes && it.sizes[u]) || 1;
+  function sync() {
+    const v = variant(), stock = v && Number.isFinite(v.stock) ? v.stock : Infinity;
+    const held = qty[key(it.name, ctx.colour, ctx.material, ctx.unit)] || 0;
+    $("iqty").value = String(held || 1);
+    $("iadd").textContent = held > 0 ? "Update this line" : "Add to order";
+    $("imsg").className = "msg";
+    $("imsg").textContent = stock === Infinity ? "" : (it.type === "reusable" ? stock.toLocaleString() + " in circulation" : stock.toLocaleString() + " available for this choice");
+    $("iqty").max = it.type === "reusable" || stock === Infinity ? "" : String(stock);
+  }
+  $("iadd").onclick = () => {
+    const v = variant(), stock = v && Number.isFinite(v.stock) ? v.stock : Infinity;
+    const n = Math.max(0, Math.min(9999, Math.floor(Number($("iqty").value) || 0)));
+    const others = ctx.units.reduce((sum, u) => sum + (u === ctx.unit ? 0 : (qty[key(it.name, ctx.colour, ctx.material, u)] || 0)) * size(u), 0);
+    if (it.type !== "reusable" && n > 0 && others + n * size(ctx.unit) > stock) {
+      $("imsg").textContent = "Only " + stock.toLocaleString() + " in stock for this choice.";
+      $("imsg").className = "msg err";
+      return;
+    }
+    qty[key(it.name, ctx.colour, ctx.material, ctx.unit)] = n;
+    invalidateDraft();
+    closeItem();
+    cards.forEach(c => c.redraw());
+    refresh();
+    if ($("panel").style.display === "flex") renderLines();
+  };
+  $("iminus").onclick = () => { $("iqty").value = String(Math.max(0, (Number($("iqty").value) || 0) - 1)); };
+  $("iplus").onclick = () => { $("iqty").value = String((Number($("iqty").value) || 0) + 1); };
+  $("iqty").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("iadd").click(); } };
+  $("iclose").onclick = () => closeItem();
+
+  sync();
+  $("ipanel").style.display = "flex";
+  const first = box.querySelector("select, button");
+  (first || $("iqty")).focus();
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if ($("ipanel").style.display === "flex") { e.preventDefault(); closeItem(); }
+  else if ($("panel").style.display === "flex") { $("panel").style.display = "none"; }
+  else if ($("hpanel").style.display === "flex") { $("hpanel").style.display = "none"; }
+});
+
 function msg(text, cls) { $("msg").textContent = text; $("msg").className = "msg " + (cls || ""); }
 
-$("open").onclick = () => {
+function renderLines() {
   $("lines").textContent = "";
   chosen().forEach(c => {
     const l = document.createElement("div"); l.className = "line";
-    const a = document.createElement("span"); a.textContent = c.label;
+    const a = document.createElement("button"); a.type = "button"; a.className = "linebtn"; a.textContent = c.label;
+    a.onclick = () => { const it = ITEMS.find(i => i.name === c.item); if (it) openItem(it, c); };
     const b = document.createElement("strong"); b.textContent = "× " + c.n;
-    l.append(a, b); $("lines").append(l);
+    const x = document.createElement("button"); x.type = "button"; x.className = "rm"; x.textContent = "×"; x.setAttribute("aria-label", "Remove " + c.label);
+    x.onclick = () => { delete qty[key(c.item, c.colour, c.material, c.unit)]; invalidateDraft(); cards.forEach(k => k.redraw()); refresh(); renderLines(); };
+    l.append(a, b, x); $("lines").append(l);
   });
   custom.forEach(c => {
     const l = document.createElement("div"); l.className = "line";
@@ -495,6 +560,10 @@ $("open").onclick = () => {
     const b = document.createElement("strong"); b.textContent = "× " + c.n;
     l.append(a, b); $("lines").append(l);
   });
+}
+
+$("open").onclick = () => {
+  renderLines();
   const day = cairoDay();
   $("useDate").min = day;
   $("useDate").max = new Date(Date.parse(day+"T12:00:00Z") + 365*86400000).toISOString().slice(0,10);
