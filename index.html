@@ -12,8 +12,9 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-appl
 header{background:var(--accent);color:#fff;padding:18px 16px}
 header h1{margin:0;font-size:1.5rem}
 header p{margin:4px 0 0;opacity:.9}
+[hidden]{display:none !important}
 main{max-width:960px;margin:0 auto;padding:16px 14px 110px}
-input[type=text],input[type=password],textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit}
+input[type=text],input[type=password],input[type=email],textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
 .chip{white-space:nowrap;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font:inherit}
 .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -67,10 +68,35 @@ input[type=text],input[type=password],textarea{width:100%;padding:11px;border:1p
 .empty{color:var(--muted);padding:20px 0;display:none}
 #bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:none}
 #bar button{width:100%;max-width:960px;margin:0 auto;display:block;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
-#panel,#hpanel,#ipanel{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
+#panel,#hpanel,#ipanel,#ppanel{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
 #ipanel{z-index:6}
-#sheet,#hsheet,#isheet{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
-#sheet h2,#hsheet h2,#isheet h2{margin:0 0 4px}
+#sheet,#hsheet,#isheet,#psheet{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#sheet h2,#hsheet h2,#isheet h2,#psheet h2{margin:0 0 10px}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.brand h1{margin:0;font-size:1.35rem}
+.brand p{margin:4px 0 0;opacity:.9;font-size:.9rem}
+.acct{position:relative;display:none;flex-shrink:0}
+.acctbtn{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:99px;padding:5px 12px 5px 5px;font:inherit;cursor:pointer;max-width:50vw}
+.acctbtn #hello{font-weight:700;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avatar{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:.8rem;font-weight:700;background-size:cover;background-position:center;flex-shrink:0}
+.avatar.big{width:72px;height:72px;font-size:1.4rem;background-color:var(--line);color:var(--accent)}
+.menu{position:absolute;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;min-width:170px;z-index:12;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.menu button{border:0;background:none;color:var(--text);text-align:left;padding:10px;border-radius:8px;font:inherit;cursor:pointer}
+.menu button:hover{background:var(--bg)}
+.switch{display:flex;gap:6px;margin-top:12px}
+.switch button{padding:8px 18px;border-radius:99px;border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;font:inherit;font-size:.9rem;cursor:pointer}
+.switch button.on{background:#fff;color:var(--accent);border-color:#fff;font-weight:700}
+.prow{display:flex;gap:14px;align-items:center;margin:4px 0 6px}
+#pfile{padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;width:100%}
+.fline{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;align-items:center;margin:10px 0;font-size:.86rem}
+.fline>div:first-child{grid-column:1/-1}
+.fline b{font-weight:600}
+.fline small{display:block;color:var(--muted);font-weight:400}
+.fline input{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit}
+.forder{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:var(--card)}
+.forder h3{margin:0 0 2px;font-size:1rem}
+.forder .who{color:var(--muted);font-size:.84rem}
+.forder .tot{margin-top:6px;font-size:.86rem;font-weight:600}
 .stepper{display:flex;gap:10px;align-items:center}
 .stepper input{flex:1;text-align:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:1.1rem;font-weight:700}
 .stepper button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:1.3rem;cursor:pointer}
@@ -102,9 +128,26 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </head>
 <body>
 <header>
-  <h1>🛍️ M.E.J. Supply Market</h1>
-  <p>J.K., pick what you need from storage.</p>
-  <div class="acctbar" id="acctbar"><span id="hello"></span><button id="histBtn">My orders</button><button id="logoutBtn">Log out</button></div>
+  <div class="topbar">
+    <div class="brand">
+      <h1>🛍️ M.E.J. Supply Market</h1>
+      <p>J.K., pick what you need from storage.</p>
+    </div>
+    <div class="acct" id="acctbar">
+      <button id="acctBtn" class="acctbtn" aria-haspopup="menu" aria-expanded="false">
+        <span id="avatar" class="avatar" aria-hidden="true">?</span>
+        <span id="hello"></span>
+      </button>
+      <div id="acctMenu" class="menu" role="menu" hidden>
+        <button id="menuProfile" role="menuitem">Profile</button>
+        <button id="histBtn" role="menuitem">My orders</button>
+        <button id="logoutBtn" role="menuitem">Log out</button>
+      </div>
+    </div>
+  </div>
+  <div class="switch" id="viewSwitch" hidden>
+    <button id="viewOrder" class="on">Order</button><button id="viewFulfil">Fulfil</button>
+  </div>
 </header>
 
 <div id="auth">
@@ -113,8 +156,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <p style="margin:0;color:var(--muted)">Log in with your J.K. account to order.</p>
     <div class="tabs"><button id="tabLogin" class="on">Log in</button><button id="tabReg">Request account</button></div>
     <input type="text" id="aName" placeholder="Your name" autocomplete="username">
+    <input type="email" id="aEmail" placeholder="Email" autocomplete="email" hidden>
     <input type="password" id="aPass" placeholder="Password" autocomplete="current-password">
-    <p id="signupHint" class="next-hint" hidden>No invite code needed. A store admin needs to approve your signup before you can order.</p>
+    <p id="signupHint" class="next-hint" hidden>No invite code needed. A store admin needs to approve your signup before you can order. Your email is only used for order updates.</p>
     <button class="send" id="aGo" style="margin-top:4px">Log in</button>
     <div class="msg" id="aMsg" role="status"></div>
   </div>
@@ -130,6 +174,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </div>
 
 <main>
+  <div id="marketView">
   <div class="stock-line"><p id="inventoryStatus" class="live-status" role="status">Checking inventory…</p><button type="button" class="linkbtn" id="refreshStock">Refresh stock</button></div>
   <input type="text" id="search" aria-label="Search materials" placeholder="🔍 Search materials...">
   <div class="chips" id="chips"></div>
@@ -146,6 +191,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       <button class="addreq" id="reqAdd">Add</button>
     </div>
     <div id="reqList"></div>
+  </div>
+  </div>
+
+  <div id="fulfilView" hidden>
+    <div class="stock-line"><p class="live-status">Orders to fulfil, newest first</p><button type="button" class="linkbtn" id="refreshFulfil">Refresh</button></div>
+    <div id="flist">Loading…</div>
+    <div class="msg" id="fmsg" role="status"></div>
   </div>
 </main>
 
@@ -166,6 +218,27 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div class="msg" id="imsg" role="status"></div>
     <button class="send" id="iadd">Add to order</button>
     <button class="close" id="iclose">Cancel</button>
+  </div>
+</div>
+
+<div id="ppanel" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+  <div id="psheet">
+    <h2 id="ptitle">Your profile</h2>
+    <div class="prow">
+      <span id="pavatar" class="avatar big" aria-hidden="true">?</span>
+      <div style="flex:1">
+        <label for="pfile">Photo</label>
+        <input type="file" id="pfile" accept="image/*">
+      </div>
+    </div>
+    <p class="next-hint" id="pstate"></p>
+    <button type="button" class="linkbtn" id="prequest" hidden>Ask to be a Respo</button>
+    <label for="pphone">Phone</label>
+    <input type="tel" id="pphone" placeholder="+20 100 000 0000" autocomplete="tel">
+    <p class="next-hint">A respo can call this number about an order. Your email is used for order updates.</p>
+    <div class="msg" id="pmsg" role="status"></div>
+    <button class="send" id="psave">Save profile</button>
+    <button class="close" id="pclose">Close</button>
   </div>
 </div>
 
@@ -295,8 +368,8 @@ function buildMarket() {
       }));
       inbar.textContent = lines.length ? "In order: " + lines.join(" · ") : "";
       card.classList.toggle("in", lines.length > 0);
-      card.classList.toggle("out", !reusable && known && total <= 0);
-      stk.textContent = known ? total.toLocaleString() + (reusable ? " in circulation" : " available") : "Stock unconfirmed";
+      card.classList.toggle("out", known && total <= 0);
+      stk.textContent = known ? total.toLocaleString() + " available" : "Stock unconfirmed";
     }
 
     const open = () => openItem(it);
@@ -467,7 +540,7 @@ function openItem(it, preset) {
   itemReturnFocus = document.activeElement;
 
   $("ititle").textContent = it.name;
-  $("isub").textContent = it.cat + (it.type === "reusable" ? " · reusable, so it is issued and only losses come off the count" : "");
+  $("isub").textContent = it.cat + (it.type === "reusable" ? " · reusable, so it comes off the count when issued and back when it is returned" : "");
   const box = $("iopts"); box.textContent = "";
   const colours = [...new Set(it.variants.map(v => v.colour).filter(Boolean))];
   const materials = [...new Set(it.variants.map(v => v.material).filter(Boolean))];
@@ -496,24 +569,24 @@ function openItem(it, preset) {
 
   const variant = () => it.variants.find(v => v.colour === ctx.colour && v.material === ctx.material) || it.variants[0];
   const size = u => (it.sizes && it.sizes[u]) || 1;
-  function sync() {
+  function note() {
     const v = variant(), stock = v && Number.isFinite(v.stock) ? v.stock : Infinity;
+    const want = Math.max(0, Math.floor(Number($("iqty").value) || 0)) * size(ctx.unit);
+    $("imsg").className = "msg";
+    if (stock === Infinity) { $("imsg").textContent = ""; return; }
+    const base = stock.toLocaleString() + " in stock";
+    $("imsg").textContent = want > stock ? base + " · the respo will buy the rest" : base;
+  }
+  function sync() {
     const held = qty[key(it.name, ctx.colour, ctx.material, ctx.unit)] || 0;
     $("iqty").value = String(held || 1);
     $("iadd").textContent = held > 0 ? "Update this line" : "Add to order";
-    $("imsg").className = "msg";
-    $("imsg").textContent = stock === Infinity ? "" : (it.type === "reusable" ? stock.toLocaleString() + " in circulation" : stock.toLocaleString() + " available for this choice");
-    $("iqty").max = it.type === "reusable" || stock === Infinity ? "" : String(stock);
+    note();
   }
+  $("iqty").oninput = note;
   $("iadd").onclick = () => {
     const v = variant(), stock = v && Number.isFinite(v.stock) ? v.stock : Infinity;
     const n = Math.max(0, Math.min(9999, Math.floor(Number($("iqty").value) || 0)));
-    const others = ctx.units.reduce((sum, u) => sum + (u === ctx.unit ? 0 : (qty[key(it.name, ctx.colour, ctx.material, u)] || 0)) * size(u), 0);
-    if (it.type !== "reusable" && n > 0 && others + n * size(ctx.unit) > stock) {
-      $("imsg").textContent = "Only " + stock.toLocaleString() + " in stock for this choice.";
-      $("imsg").className = "msg err";
-      return;
-    }
     qty[key(it.name, ctx.colour, ctx.material, ctx.unit)] = n;
     invalidateDraft();
     closeItem();
@@ -535,6 +608,8 @@ function openItem(it, preset) {
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if ($("ipanel").style.display === "flex") { e.preventDefault(); closeItem(); }
+  else if ($("ppanel").style.display === "flex") { $("ppanel").style.display = "none"; }
+  else if (!$("acctMenu").hidden) { $("acctMenu").hidden = true; }
   else if ($("panel").style.display === "flex") { $("panel").style.display = "none"; }
   else if ($("hpanel").style.display === "flex") { $("hpanel").style.display = "none"; }
 });
@@ -624,12 +699,19 @@ async function api(body) {
 function aMsg(t, cls) { $("aMsg").textContent = t || ""; $("aMsg").className = "msg " + (cls || ""); }
 function enterApp() {
   $("auth").style.display = "none";
-  $("acctbar").style.display = "flex";
+  $("acctbar").style.display = "block";
   $("hello").textContent = acctName();
+  $("viewSwitch").hidden = !canFulfil();
+  setView(canFulfil() ? (localStorage.getItem("mej_view") || "order") : "order", false);
+  paintAvatar();
+  loadAvatar();
   if (targetReturn) openHistory(targetReturn);
 }
 function logout(m) {
-  store.del("mej_token"); store.del("mej_name");
+  store.del("mej_token"); store.del("mej_name"); store.del("mej_role");
+  $("viewSwitch").hidden = true; $("acctMenu").hidden = true; $("ppanel").style.display = "none";
+  avatarData = ""; paintAvatar();
+  setView("order", false);
   Object.keys(qty).forEach(k => qty[k] = 0);
   cards.forEach(c => c.redraw());
   custom.length = 0; renderCustom();
@@ -651,6 +733,7 @@ function setMode(m) {
   $("tabLogin").classList.toggle("on", m === "login");
   $("tabReg").classList.toggle("on", m === "register");
   $("signupHint").hidden = m !== "register";
+  $("aEmail").hidden = m !== "register";
   $("aGo").textContent = m === "register" ? "Send signup request" : "Log in";
   $("aPass").autocomplete = m === "register" ? "new-password" : "current-password";
   aMsg("");
@@ -659,7 +742,7 @@ $("tabLogin").onclick = () => setMode("login");
 $("tabReg").onclick = () => setMode("register");
 
 $("aGo").onclick = async () => {
-  const name = $("aName").value.trim(), password = $("aPass").value;
+  const name = $("aName").value.trim(), password = $("aPass").value, email = $("aEmail").value.trim();
   if (!name || !password) { aMsg("Please fill in your name and password.", "err"); return; }
   if (!SCRIPT_URL) { aMsg("The site is not connected yet. Ask an admin to finish the setup.", "err"); return; }
   const action=mode;
@@ -667,14 +750,15 @@ $("aGo").onclick = async () => {
   aMsg("Please wait…");
   try {
     if (action === "register" && password.length < 12) { aMsg("Use at least 12 characters for your password.", "err"); return; }
-    const res = await api({action, name, password});
+    if (action === "register" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { aMsg("Enter an email address for your order updates.", "err"); return; }
+    const res = await api({action, name, password, email});
     if (!res.ok) { aMsg(res.error || "Something went wrong.", "err"); }
     else if (action === "register" && res.pending === true) {
       $("aPass").value = "";
       setMode("login");
       aMsg("Signup requested. You can log in once a store admin approves your account.","ok");
     } else if (action === "login" && typeof res.token === "string" && res.token && typeof res.name === "string" && res.name) {
-      store.set("mej_token", res.token); store.set("mej_name", res.name);
+      store.set("mej_token", res.token); store.set("mej_name", res.name); store.set("mej_role", res.role || "jk");
       $("aPass").value = ""; aMsg("");
       enterApp(); loadStock();
     } else {
@@ -685,7 +769,7 @@ $("aGo").onclick = async () => {
 };
 ["aName", "aPass"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("aGo").click(); }));
 
-$("logoutBtn").onclick = () => logout("");
+$("logoutBtn").onclick = () => { $("acctMenu").hidden = true; logout(""); };
 
 function historyMsg(text, bad = false) {
   $("historyMsg").textContent = text;
@@ -696,7 +780,7 @@ function renderReturnForm(order, row) {
   const hasReusable = order.reserved.some(l => l.kind === "reusable");
   const intro=document.createElement("p");
   intro.textContent = hasReusable
-    ? "Enter unused pieces to return, and pieces that were lost. Whole pieces only, not packs. One report per order."
+    ? "Enter how many pieces come back into stock. Anything you leave out stays off the count, used up or lost. Whole pieces only, not packs. One report per order."
     : "Enter unused individual pieces, not packs. Submit one report for this order.";
   wrap.append(intro);
   const inputs=order.reserved.map((line,i)=>{
@@ -705,18 +789,18 @@ function renderReturnForm(order, row) {
     const reusable = line.kind === "reusable";
     input.id="return-"+order.id+"-"+i; input.type="number"; input.min=0; input.max=line.pieces; input.step=1; input.value="0"; input.required=true;
     const variantText=[line.colour,line.material].filter(Boolean).join(", ");
-    label.htmlFor=input.id; label.textContent=line.item+(variantText ? " · "+variantText : "")+(reusable ? " · lost" : " · returned");
-    hint.textContent=reusable ? line.pieces+" issued, count only what is lost" : line.pieces+" pieces reserved";
+    label.htmlFor=input.id; label.textContent=line.item+(variantText ? " · "+variantText : "")+(reusable ? " · came back" : " · returned");
+    hint.textContent=reusable ? line.pieces+" issued, enter how many came back" : line.pieces+" pieces reserved, enter how many are unused";
     label.append(hint);
     field.append(label,input); wrap.append(field); return {item:line.item, colour:line.colour || "", material:line.material || "", input};
   });
   const save=document.createElement("button"), none=document.createElement("button");
   save.className="send"; save.textContent=hasReusable ? "Save report" : "Save leftovers";
-  none.className="close"; none.textContent=hasReusable ? "Nothing to report" : "No leftovers";
+  none.className="close"; none.textContent=hasReusable ? "Nothing came back" : "No leftovers";
   async function submit(noneSelected) {
     if (!noneSelected && inputs.some(x=>!x.input.checkValidity())) { inputs.find(x=>!x.input.checkValidity()).input.reportValidity(); return; }
     const lines=noneSelected ? [] : inputs.map(x=>({item:x.item, colour:x.colour, material:x.material, pieces:Number(x.input.value)}));
-    if (!noneSelected && !lines.some(x=>x.pieces>0)) { historyMsg("Enter a quantity or select " + (hasReusable ? "Nothing to report" : "No leftovers") + ".",true); return; }
+    if (!noneSelected && !lines.some(x=>x.pieces>0)) { historyMsg("Enter a quantity or select " + (hasReusable ? "Nothing came back" : "No leftovers") + ".",true); return; }
     save.disabled=none.disabled=true;
     historyMsg("Saving…");
     try {
@@ -737,6 +821,11 @@ async function openHistory(pick = "") {
   try {
     const res=await api({action:"history",token:getToken(),orderId:pick});
     if (res.error === "AUTH") {logout("Your session expired. Please log in again.");return;}
+    if (res.role) {
+      store.set("mej_role", res.role);
+      $("viewSwitch").hidden = !canFulfil();
+      if (!canFulfil() && view === "fulfil") setView("order", false);
+    }
     if (!res.ok || !Array.isArray(res.orders)) {$("hlist").textContent="Could not load your orders.";return;}
     $("hlist").replaceChildren();
     if (!res.orders.length) {$("hlist").textContent="You haven't sent any orders yet.";return;}
@@ -749,9 +838,9 @@ async function openHistory(pick = "") {
       const body=document.createElement("div"); body.textContent=o.items;
       row.append(top,body);
       if (o.useDate) {const date=document.createElement("div"); date.className="return-date"; date.textContent="Use date: "+prettyDay(o.useDate); row.append(date);}
-      if (o.returnRecorded) {const done=document.createElement("div"); done.className="return-date"; done.textContent=o.hasReusable ? "Return report recorded" : "Leftovers recorded"; row.append(done);}
+      if (o.returnRecorded) {const done=document.createElement("div"); done.className="return-date"; done.textContent=o.hasReusable ? "Returns recorded" : "Leftovers recorded"; row.append(done);}
       if (o.canReturn) {
-        const action=document.createElement("button"); action.className="close"; action.textContent=o.hasReusable ? "Report returns and losses" : "Report leftovers";
+        const action=document.createElement("button"); action.className="close"; action.textContent=o.hasReusable ? "Report returns" : "Report leftovers";
         action.onclick=()=>{action.remove(); renderReturnForm(o,row);}; row.append(action);
       }
       $("hlist").append(row);
@@ -760,12 +849,235 @@ async function openHistory(pick = "") {
     if (pick && !highlighted) historyMsg("That order is not available for this account.",true);
   } catch (e) { $("hlist").textContent="Could not load your orders."; }
 }
-$("histBtn").onclick=()=>openHistory();
+// ---- Views, account menu and profile -------------------------------------------------------
+const canFulfil = () => store.get("mej_role") === "respo";
+let view = "order";
+let avatarData = "";
+function paintAvatar() {
+  const initials = (acctName() || "?").trim().slice(0, 1).toUpperCase() || "?";
+  ["avatar", "pavatar"].forEach(id => {
+    const el = $(id); if (!el) return;
+    el.textContent = avatarData ? "" : initials;
+    el.style.backgroundImage = avatarData ? 'url("' + avatarData + '")' : "";
+  });
+}
+async function loadAvatar() {
+  if (!SCRIPT_URL || !getToken()) return;
+  try { const r = await api({action:"photo", token:getToken()}); if (r.ok && r.dataUrl) { avatarData = r.dataUrl; paintAvatar(); } } catch (e) {}
+}
+function setView(v, persist) {
+  if (v === "fulfil" && !canFulfil()) v = "order";
+  view = v;
+  if (persist !== false) { try { localStorage.setItem("mej_view", v); } catch (e) {} }
+  $("marketView").hidden = v !== "order";
+  $("fulfilView").hidden = v !== "fulfil";
+  $("viewOrder").classList.toggle("on", v === "order");
+  $("viewFulfil").classList.toggle("on", v === "fulfil");
+  if (v === "fulfil") loadFulfil();
+}
+$("viewOrder").onclick = () => setView("order");
+$("viewFulfil").onclick = () => setView("fulfil");
+$("refreshFulfil").onclick = () => loadFulfil();
+
+$("acctBtn").onclick = (e) => {
+  e.stopPropagation();
+  const m = $("acctMenu");
+  m.hidden = !m.hidden;
+  $("acctBtn").setAttribute("aria-expanded", String(!m.hidden));
+};
+document.addEventListener("click", e => {
+  if (!$("acctMenu").hidden && !e.target.closest(".acct")) { $("acctMenu").hidden = true; $("acctBtn").setAttribute("aria-expanded", "false"); }
+});
+$("menuProfile").onclick = () => { $("acctMenu").hidden = true; openProfile(); };
+
+// ---- Fulfil view: only a Respo gets here, and the server checks again on every call.
+const money = v => Number(v || 0).toFixed(2);
+async function loadFulfil() {
+  $("flist").textContent = "Loading…";
+  try {
+    const res = await api({action:"respoOrders", token:getToken()});
+    if (res.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (!res.ok) {
+      $("flist").textContent = res.error || "Could not load orders.";
+      if (/respo/i.test(res.error || "")) {
+        store.set("mej_role", "jk"); $("viewSwitch").hidden = true; setView("order", false);
+        $("toast").textContent = "Your Respo access was removed. Ask again from your profile if that was a mistake.";
+        $("toast").style.display = "block";
+        setTimeout(() => { $("toast").style.display = "none"; }, 6000);
+      }
+      return;
+    }
+    const list = $("flist"); list.replaceChildren();
+    if (!res.orders.length) { list.textContent = "No orders yet."; return; }
+    res.orders.forEach(o => list.append(fulfilCard(o)));
+  } catch (e) { $("flist").textContent = "Could not load orders."; }
+}
+function fulfilCard(o) {
+  const card = document.createElement("div"); card.className = "forder";
+  const h = document.createElement("h3"); h.textContent = o.name || "Volunteer";
+  const who = document.createElement("div"); who.className = "who";
+  who.textContent = (o.useDate ? "Needed " + prettyDay(o.useDate) : "No use date") + " · " + (o.status || "New") + (o.fulfilled ? " · fulfilled" : "");
+  card.append(h, who);
+  if (o.phone) {
+    const tel = document.createElement("a"); tel.className = "who"; tel.href = "tel:" + o.phone.replace(/[^+\d]/g, "");
+    tel.textContent = "Phone: " + o.phone; card.append(tel);
+  }
+  if (o.note) { const n = document.createElement("div"); n.className = "who"; n.textContent = "Note: " + o.note; card.append(n); }
+  const inputs = [];
+  o.lines.forEach(l => {
+    const row = document.createElement("div"); row.className = "fline";
+    const label = document.createElement("div");
+    const v = [l.colour, l.material].filter(Boolean).join(", ");
+    const b = document.createElement("b"); b.textContent = l.item + (v ? " · " + v : "");
+    const small = document.createElement("small");
+    small.textContent = o.fulfilled ? "Asked " + l.pieces : "Asked " + l.pieces + " · in stock " + l.inStock + " · to buy " + l.toBuy;
+    label.append(b, small); row.append(label);
+    if (o.fulfilled) {
+      const rec = (o.record && o.record.lines || []).find(x => x.item === l.item && (x.colour || "") === (l.colour || "") && (x.material || "") === (l.material || "")) || {};
+      const got = document.createElement("div"); got.textContent = "bought " + (rec.bought || 0);
+      const paid = document.createElement("div"); paid.textContent = "paid " + money(rec.price);
+      row.append(got, paid);
+    } else {
+      const q = document.createElement("input"); q.type = "number"; q.min = "0"; q.step = "1"; q.value = String(l.toBuy); q.setAttribute("aria-label", "Pieces bought of " + l.item);
+      const pr = document.createElement("input"); pr.type = "number"; pr.min = "0"; pr.step = "0.01"; pr.placeholder = "0"; pr.setAttribute("aria-label", "Price paid for " + l.item);
+      const qWrap = document.createElement("label"), qCap = document.createElement("small");
+      qCap.textContent = "Bought"; qWrap.append(qCap, q);
+      const pWrap = document.createElement("label"), pCap = document.createElement("small");
+      pCap.textContent = "Price paid, total"; pWrap.append(pCap, pr);
+      row.append(qWrap, pWrap);
+      inputs.push({ l, q, p: pr });
+    }
+    card.append(row);
+  });
+  if (o.fulfilled) {
+    const t = document.createElement("div"); t.className = "tot"; t.textContent = "Total " + money(o.record && o.record.total) + " · recorded by " + ((o.record && o.record.by) || "a respo");
+    card.append(t);
+  } else {
+    const save = document.createElement("button"); save.className = "send"; save.textContent = "Save purchase";
+    save.onclick = () => saveFulfil(o, inputs, save);
+    card.append(save);
+  }
+  return card;
+}
+async function saveFulfil(o, inputs, btn) {
+  btn.disabled = true;
+  $("fmsg").textContent = "Saving…"; $("fmsg").className = "msg";
+  try {
+    const res = await api({action:"fulfil", token:getToken(), orderId:o.id,
+      lines:inputs.map(x => ({item:x.l.item, colour:x.l.colour, material:x.l.material, bought:Number(x.q.value || 0), price:Number(x.p.value || 0)}))});
+    if (res.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (!res.ok) { $("fmsg").textContent = res.error || "Could not save the purchase."; $("fmsg").className = "msg err"; btn.disabled = false; return; }
+    const c = res.confirmation || {};
+    $("fmsg").textContent = res.alreadyRecorded ? "This order was already recorded."
+      : c.sent ? "Saved. Confirmation sent to " + c.to + "."
+      : c.to ? "Saved. Confirmation ready for " + c.to + " and not sent, because sending is still off."
+      : "Saved. This volunteer has no email on file, so no confirmation could be prepared.";
+    $("fmsg").className = "msg ok";
+    await loadFulfil();
+  } catch (e) { $("fmsg").textContent = "Could not confirm the purchase. Try again."; $("fmsg").className = "msg err"; btn.disabled = false; }
+}
+
+// ---- Profile ------------------------------------------------------------------------------
+let profilePhoto = "";
+function paintState(r) {
+  const st = String(r.respoState || "").toLowerCase();
+  const respo = r.role === "respo";
+  $("pstate").textContent = respo ? "Access: Respo, so you can order and fulfil."
+    : st === "requested" || st === "pending" ? "Access: J.K. Your request to be a Respo is waiting for approval."
+    : st === "removed" ? "Access: J.K. A previous Respo request was removed."
+    : "Access: J.K.";
+  $("prequest").hidden = respo || st === "requested" || st === "pending";
+}
+async function openProfile() {
+  $("ppanel").style.display = "flex";
+  $("pmsg").textContent = ""; $("pmsg").className = "msg";
+  $("pphone").value = ""; $("pfile").value = ""; profilePhoto = "";
+  $("pstate").textContent = "Loading…";
+  paintAvatar();
+  try {
+    const r = await api({action:"profile", token:getToken()});
+    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (!r.ok) { $("pmsg").textContent = r.error || "Could not load your profile."; $("pmsg").className = "msg err"; return; }
+    $("pphone").value = r.phone || "";
+    paintState(r);
+    if (r.hasPhoto) { const p = await api({action:"photo", token:getToken()}); if (p.ok && p.dataUrl) { avatarData = p.dataUrl; paintAvatar(); } }
+  } catch (e) { $("pmsg").textContent = "Could not load your profile."; $("pmsg").className = "msg err"; }
+}
+$("pclose").onclick = () => { $("ppanel").style.display = "none"; $("acctBtn").focus(); };
+$("prequest").onclick = async () => {
+  $("prequest").disabled = true;
+  $("pmsg").textContent = "Sending…"; $("pmsg").className = "msg";
+  try {
+    const r = await api({action:"requestRespo", token:getToken()});
+    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (!r.ok) { $("pmsg").textContent = r.error || "Could not send the request."; $("pmsg").className = "msg err"; return; }
+    $("pmsg").textContent = r.already ? "Your request is already on file." : "Request sent. An admin will approve it.";
+    $("pmsg").className = "msg ok";
+    $("pstate").textContent = "Access: J.K. Your request to be a Respo is waiting for approval.";
+    $("prequest").hidden = true;
+  } catch (e) { $("pmsg").textContent = "Could not send the request."; $("pmsg").className = "msg err"; }
+  finally { $("prequest").disabled = false; }
+};
+function shrinkPhoto(file) {
+  // Read the file into a data URL first: a canvas crop then gives a small square JPEG
+  // well under the size the server accepts, and works the same in every browser.
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error("read failed"));
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const size = 160, c = document.createElement("canvas");
+          c.width = size; c.height = size;
+          const side = Math.min(img.width, img.height);
+          c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+          resolve(c.toDataURL("image/jpeg", 0.82));
+        } catch (e) { reject(e); }
+      };
+      img.onerror = () => reject(new Error("bad image"));
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+$("pfile").onchange = async () => {
+  const f = $("pfile").files && $("pfile").files[0];
+  if (!f) return;
+  try {
+    profilePhoto = await shrinkPhoto(f);
+    avatarData = profilePhoto; paintAvatar();
+    $("pmsg").textContent = "Photo ready. Save profile to keep it."; $("pmsg").className = "msg";
+  } catch (e) { $("pmsg").textContent = "That image could not be read."; $("pmsg").className = "msg err"; }
+};
+$("psave").onclick = async () => {
+  $("psave").disabled = true;
+  $("pmsg").textContent = "Saving…"; $("pmsg").className = "msg";
+  try {
+    const body = {action:"saveProfile", token:getToken(), phone:$("pphone").value.trim()};
+    if (profilePhoto) body.photo = profilePhoto;
+    const r = await api(body);
+    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (!r.ok) { $("pmsg").textContent = r.error || "Could not save."; $("pmsg").className = "msg err"; return; }
+    profilePhoto = "";
+    $("pmsg").textContent = "Saved."; $("pmsg").className = "msg ok";
+  } catch (e) { $("pmsg").textContent = "Could not save. Try again."; $("pmsg").className = "msg err"; }
+  finally { $("psave").disabled = false; }
+};
+
+$("histBtn").onclick=()=>{ $("acctMenu").hidden = true; openHistory(); };
 $("hclose").onclick=()=>{$("hpanel").style.display="none"; $("histBtn").focus();};
 
 if (getToken()) {
   enterApp();
-  if (SCRIPT_URL) api({action: "history", token: getToken()}).then(r => { if (r.error === "AUTH") logout("Your session expired. Please log in again."); }).catch(() => {});
+  if (SCRIPT_URL) api({action: "history", token: getToken()}).then(r => {
+    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (r.role) {
+      store.set("mej_role", r.role);
+      $("viewSwitch").hidden = !canFulfil();
+      if (!canFulfil() && view === "fulfil") setView("order", false);
+    }
+  }).catch(() => {});
 }
 </script>
 </body>
