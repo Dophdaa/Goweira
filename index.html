@@ -68,10 +68,10 @@ input[type=text],input[type=password],input[type=email],textarea{width:100%;padd
 .empty{color:var(--muted);padding:20px 0;display:none}
 #bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:none}
 #bar button{width:100%;max-width:960px;margin:0 auto;display:block;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
-#panel,#hpanel,#ipanel,#ppanel{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
+#panel,#hpanel,#ipanel,#ppanel,#mpanel{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
 #ipanel{z-index:6}
-#sheet,#hsheet,#isheet,#psheet{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
-#sheet h2,#hsheet h2,#isheet h2,#psheet h2{margin:0 0 10px}
+#sheet,#hsheet,#isheet,#psheet,#msheet{background:var(--bg);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#sheet h2,#hsheet h2,#isheet h2,#psheet h2,#msheet h2{margin:0 0 10px}
 .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .brand h1{margin:0;font-size:1.35rem}
 .brand p{margin:4px 0 0;opacity:.9;font-size:.9rem}
@@ -103,7 +103,37 @@ input[type=text],input[type=password],input[type=email],textarea{width:100%;padd
 .inbar{padding:0 10px 6px;font-size:.76rem;color:var(--accent);font-weight:600}
 .linebtn{border:0;background:none;color:var(--text);font:inherit;text-align:left;padding:0;cursor:pointer;text-decoration:underline}
 .line .rm{border:0;background:none;color:#e03131;font-size:1.15rem;cursor:pointer;padding:0 2px 0 10px}
-.line{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.line .lineeq{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.factions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.factions select{flex:1;min-width:120px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+.chipstat{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.chipstat.working{background:#fff3d6;border-color:#e6c976;color:#7a5c00}
+.chipstat.ready{background:#e3f4e3;border-color:#9fd39f;color:#1f6b1f}
+.chipstat.done{background:#e6e6e6;border-color:#c9c9c9;color:#444}
+.chipstat.cancelled{background:#fbe4e4;border-color:#e6a8a8;color:#8a1f1f}
+.chipstat.returning{background:#e7eefc;border-color:#a9c2ee;color:#1f4b8a}
+.retbox{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;font-size:.85rem}
+.retbox b{display:block;margin-bottom:4px}
+.lrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.lrow label{flex:1 0 120px;margin:0;font-weight:600}
+.lrow input{flex:1 1 140px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit}
+.srow{flex-wrap:wrap}
+.srow .photolink{width:150px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit;font-size:.8rem}
+.srow .thumb{width:28px;height:28px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+header .logo{height:38px;width:auto;border-radius:8px;display:block;margin-bottom:6px}
+header .logomark{font-size:1.2rem}
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pickuprow{display:flex;gap:8px}
+.pickuprow input{flex:1;min-width:0}
+.srow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.85rem}
+.srow span{flex:1}
+.srow input{width:88px}
+.rrow{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:.85rem}
+.rnum{font-weight:700;white-space:nowrap}
+.arow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.85rem}
+.arow span{flex:1}
+#reportBody h4{margin:14px 0 6px;font-size:.9rem}
 label{display:block;font-weight:600;margin:14px 0 6px}
 .send{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
 .send:disabled{opacity:.5}
@@ -119,6 +149,8 @@ input[type=date]{width:100%;min-height:42px;color-scheme:light dark}
 .return-controls{background:var(--card);padding:12px;border:1px solid var(--line);border-radius:12px;margin:10px 0 2px}
 .return-controls p{margin:0 0 6px;font-size:.84rem;color:var(--muted)}
 .return-row{display:grid;grid-template-columns:1fr 72px;align-items:center;gap:8px;margin:8px 0}
+.return-row.three{grid-template-columns:1fr 72px 72px}
+.return-head{display:grid;grid-template-columns:1fr 72px 72px;gap:8px;font-size:.72rem;color:var(--muted);text-align:center;margin:4px 0 -4px}
 .return-row label{margin:0;font-weight:500}
 .return-row small{display:block;font-weight:400}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #3182ce;outline-offset:2px}
@@ -130,8 +162,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <header>
   <div class="topbar">
     <div class="brand">
-      <h1>🛍️ M.E.J. Super Market</h1>
-      <p>J.K., pick what you need from storage.</p>
+      <img id="logo" class="logo" alt="" hidden>
+      <h1><span id="logoMark" class="logomark" aria-hidden="true">🛍️</span> <span id="storeName">M.E.J. Super Market</span></h1>
+      <p id="tagline">J.K., pick what you need from storage.</p>
     </div>
     <div class="acct" id="acctbar">
       <button id="acctBtn" class="acctbtn" aria-haspopup="menu" aria-expanded="false">
@@ -141,6 +174,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       <div id="acctMenu" class="menu" role="menu" hidden>
         <button id="menuProfile" role="menuitem">Profile</button>
         <button id="histBtn" role="menuitem">My orders</button>
+        <button id="manageBtn" role="menuitem" hidden>Manage store</button>
         <button id="logoutBtn" role="menuitem">Log out</button>
       </div>
     </div>
@@ -152,7 +186,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <div id="auth">
   <div class="box">
-    <h2>🛍️ M.E.J. Super Market</h2>
+    <h2><span aria-hidden="true">🛍️</span> <span id="authName">M.E.J. Super Market</span></h2>
     <p style="margin:0;color:var(--muted)">Log in with your J.K. account to order.</p>
     <div class="tabs"><button id="tabLogin" class="on">Log in</button><button id="tabReg">Request account</button></div>
     <input type="text" id="aName" placeholder="Your name" autocomplete="username">
@@ -242,6 +276,54 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   </div>
 </div>
 
+<div id="mpanel" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+  <div id="msheet">
+    <h2 id="mtitle">Manage the store</h2>
+    <div class="tabs">
+      <button id="mtabReports" class="on">Reports</button>
+      <button id="mtabStock">Stock</button>
+      <button id="mtabAdd">New item</button>
+      <button id="mtabLook">Look</button>
+      <button id="mtabAccess" hidden>Access</button>
+    </div>
+    <div id="mReports">
+      <div class="tabs">
+        <button id="rangeWeek" class="on">Week</button>
+        <button id="rangeMonth">Month</button>
+        <button id="rangeYear">Year</button>
+      </div>
+      <div id="reportBody">Loading…</div>
+    </div>
+    <div id="mStock" hidden><div id="stockList">Loading…</div></div>
+    <div id="mAdd" hidden>
+      <label for="nName">Item name</label>
+      <input type="text" id="nName" maxlength="120" placeholder="Chalk">
+      <div class="pickuprow">
+        <input type="number" id="nStock" min="0" step="any" value="0" aria-label="Starting stock">
+        <input type="text" id="nCat" maxlength="40" placeholder="Category" aria-label="Category">
+      </div>
+      <div class="pickuprow">
+        <input type="text" id="nColour" maxlength="40" placeholder="Colour" aria-label="Colour">
+        <input type="text" id="nMaterial" maxlength="40" placeholder="Material" aria-label="Material">
+      </div>
+      <div class="pickuprow">
+        <input type="text" id="nUnit" maxlength="20" placeholder="Unit, e.g. box" aria-label="Unit">
+        <input type="number" id="nPack" min="0" step="1" placeholder="Pack size" aria-label="Pack size">
+      </div>
+      <label for="nType">Kind</label>
+      <select id="nType"><option value="consumable">Consumable</option><option value="reusable">Reusable</option></select>
+      <button class="send" id="nSave">Add this item</button>
+    </div>
+    <div id="mLook" hidden>
+      <p class="next-hint">These live on the Settings tab of the sheet. Change them here or there.</p>
+      <div id="lookList">Loading…</div>
+    </div>
+    <div id="mAccess" hidden><div id="accessList">Loading…</div></div>
+    <div class="msg" id="mmsg" role="status"></div>
+    <button class="close" id="mclose">Close</button>
+  </div>
+</div>
+
 <div id="panel">
   <div id="sheet">
     <h2>Your order</h2>
@@ -249,8 +331,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <label for="useDate">When will you use these supplies?</label>
     <input type="date" id="useDate" required aria-describedby="useDateHint">
     <p class="next-hint" id="useDateHint">If email reminders are enabled for your account, look for a reminder on this date. You can also report leftovers in My orders.</p>
-    <label for="note">Note (optional)</label>
-    <textarea id="note" rows="2" maxlength="500" placeholder="Which activity, any special instructions, etc."></textarea>
+    <label for="pickup">When will you pick it up? (optional)</label>
+    <div class="pickuprow">
+      <input type="date" id="pickupDate" aria-label="Pickup date">
+      <input type="time" id="pickupTime" aria-label="Pickup time">
+    </div>
+    <label for="note">What do you need it for? (optional)</label>
+    <textarea id="note" rows="2" maxlength="500" placeholder="Camp in Maadi, padel tournament, workshop on Saturday..."></textarea>
     <button class="send" id="send">Send order</button>
     <button class="close" id="close">Back to the market</button>
     <div class="msg" id="msg"></div>
@@ -368,7 +455,8 @@ function buildMarket() {
       it.variants.forEach(v => units.forEach(u => {
         const n = qty[key(it.name, v.colour, v.material, u)] || 0;
         if (n > 0) {
-          lines.push(n + " " + ([v.colour, v.material].filter(Boolean).join("/") || "standard") + " (" + unitShort(it, u) + ")");
+          const vname = [v.colour, v.material].filter(Boolean).join("/");
+          lines.push(unitAmount(it, u, n) + (vname ? " (" + vname + ")" : ""));
         }
       }));
       inbar.textContent = lines.length ? "In order: " + lines.join(" · ") : "";
@@ -446,11 +534,13 @@ function groupRows(rows) {
     const k = name.toLowerCase(), b = base.get(k) || {};
     let g = byName.get(k);
     if (!g) {
-      const img = b.img || "";
+      const sheetPhoto = /^(https:\/\/|images\/)/i.test(String(r.photo || "").trim()) ? String(r.photo).trim() : "";
+      const img = sheetPhoto || b.img || "";
       const rowUnits = Array.isArray(r.units) && r.units.length ? r.units : null;
       g = {
         name, cat: r.cat || b.cat || "Other",
         type: (r.type || b.type) === "reusable" ? "reusable" : "consumable",
+        photo: sheetPhoto,
         img: img ? (/^(https?:|\/?images\/)/i.test(img) ? img : "images/" + img) : "",
         emoji: b.emoji || "📦",
         units: rowUnits || (b.units && b.units.length ? b.units : undefined),
@@ -480,6 +570,7 @@ async function loadStock() {
     if (!response.ok) throw Error("Inventory check failed");
     const j = await response.json();
     if (revision !== loadRevision) return;
+    if (j && j.theme) applyTheme(j.theme);
     const list = j && Array.isArray(j.items) ? j.items : fromStockMap(j);
     if (!list) throw Error("Unexpected inventory response");
     stockConfirmed = true;
@@ -522,24 +613,40 @@ function plural(word) {
   if (!/^[a-z]+$/i.test(w)) return w;          // kg, m, ml, or anything with digits
   if (/^[a-z]{1,2}$/i.test(w)) return w;       // g, l, kg
   if (w.toLowerCase() === "each") return w;
-  if (/(s|x|z|ch|sh)$/i.test(w)) return w + "es";
+  if (/s$/i.test(w)) return w;                 // already plural, e.g. markers
+  if (/(x|z|ch|sh)$/i.test(w)) return w + "es";
   if (/[^aeiou]y$/i.test(w)) return w.slice(0, -1) + "ies";
   return w + "s";
 }
 function unitSize(it, u) { return (it.sizes && it.sizes[u]) || 1; }
-// "single (1 sheet)" or "pack (500 sheets)"
+// The unit word as typed, unless it is one of the two choice names: a row whose Unit says "pack" would
+// otherwise read "single (1 pack)", so it falls back to the generic word.
+function unitWordOf(it) {
+  const w = String(it.unitWord || "").trim();
+  return /^(pack|packs|single|singles)$/i.test(w) ? "" : w;
+}
+// the word for one piece: marker, sheet, kg
+function oneWord(word) {
+  const w = word || "piece";
+  if (/^[a-z]{4,}$/i.test(w) && /s$/i.test(w) && !/(ss|us|is)$/i.test(w)) return w.slice(0, -1);
+  return w;
+}
+// "single (1 marker)" or "pack (12 markers)"
 function unitName(it, u) {
-  const n = unitSize(it, u), word = it.unitWord || "piece";
-  return u === "pack" ? "pack (" + n + " " + plural(word) + ")" : "single (1 " + word + ")";
+  const n = unitSize(it, u), word = unitWordOf(it) || "piece";
+  return u === "pack" ? "pack (" + n + " " + plural(word) + ")" : "single (1 " + oneWord(word) + ")";
 }
-// a short form for the order summary on a card
-function unitShort(it, u) {
-  return u === "pack" ? "pack of " + unitSize(it, u) : plural(it.unitWord || "piece");
+// what an amount of one choice comes to: "3 packs = 36 markers", or "3 markers"
+function unitAmount(it, u, n) {
+  const sz = unitSize(it, u), word = unitWordOf(it) || "piece";
+  if (u === "pack") return fmt(n) + " pack" + (n === 1 ? "" : "s") + " = " + fmt(round3(n * sz)) + " " + plural(word);
+  return fmt(n) + " " + plural(word);
 }
-// what the order line adds after the item, e.g. " (sheet)" or " (pack of 500)"
+// what the order line adds after the item, e.g. " (marker)" or " (pack of 12)"
 function unitSuffix(it, u) {
   if (u === "pack") return " (pack of " + unitSize(it, u) + ")";
-  return it.unitWord ? " (" + it.unitWord + ")" : "";
+  const w = unitWordOf(it);
+  return w ? " (" + w + ")" : "";
 }
 function chosen() {
   const out = [];
@@ -552,7 +659,7 @@ function chosen() {
     if (!it) return;
     const variantText = [colour, material].filter(Boolean).join(", ");
     const label = name + (variantText ? " · " + variantText : "") + unitSuffix(it, unit);
-    out.push({label, n, item: name, colour, material, unit, base: round3(n * unitSize(it, unit))});
+    out.push({label, n, item: name, colour, material, unit, base: round3(n * unitSize(it, unit)), word: unitWordOf(it) || "piece", isPack: unit === "pack"});
   });
   return out;
 }
@@ -615,10 +722,10 @@ function openItem(it, preset) {
   function note() {
     const v = variant(), stock = v && Number.isFinite(v.stock) ? v.stock : Infinity;
     const each = size(ctx.unit);
-    const want = round3(Math.max(0, round3(Number($("iqty").value) || 0)) * each);
+    const n = Math.max(0, round3(Number($("iqty").value) || 0));
+    const want = round3(n * each);
     $("imsg").className = "msg";
-    const bits = [];
-    if (each > 1) bits.push(fmt(want) + " " + plural(it.unitWord || "piece") + " in all");
+    const bits = [unitAmount(it, ctx.unit, n)];
     if (stock !== Infinity) bits.push(fmt(stock) + " in stock" + (want > stock ? " · the respo will buy the rest" : ""));
     $("imsg").textContent = bits.join(" · ");
   }
@@ -668,9 +775,11 @@ function renderLines() {
     const a = document.createElement("button"); a.type = "button"; a.className = "linebtn"; a.textContent = c.label;
     a.onclick = () => { const it = ITEMS.find(i => i.name === c.item); if (it) openItem(it, c); };
     const b = document.createElement("strong"); b.textContent = "× " + fmt(c.n);
+    const eq = document.createElement("span"); eq.className = "lineeq"; eq.textContent = "= " + fmt(c.base) + " " + plural(c.word);
     const x = document.createElement("button"); x.type = "button"; x.className = "rm"; x.textContent = "×"; x.setAttribute("aria-label", "Remove " + c.label);
     x.onclick = () => { delete qty[key(c.item, c.colour, c.material, c.unit)]; invalidateDraft(); cards.forEach(k => k.redraw()); refresh(); renderLines(); };
-    l.append(a, b, x); $("lines").append(l);
+    if (c.isPack) l.append(a, b, eq, x); else l.append(a, b, x);
+    $("lines").append(l);
   });
   custom.forEach(c => {
     const l = document.createElement("div"); l.className = "line";
@@ -708,7 +817,8 @@ $("send").onclick = async () => {
   for (const id of ["send","close","note","useDate"]) $(id).disabled = true;
   try {
     orderRequestId ||= crypto.randomUUID();
-    const res = await api({action: "order", token: getToken(), requestId:orderRequestId, useDate:useDate, note: $("note").value.trim(),
+    const pickup = [$("pickupDate").value, $("pickupTime").value].filter(Boolean).join(" ");
+    const res = await api({action: "order", token: getToken(), requestId:orderRequestId, useDate:useDate, pickup:pickup, note: $("note").value.trim(),
       lines: chosen().map(c => ({item: c.item, colour: c.colour, material: c.material, unit: c.unit, qty: c.n})),
       custom: custom.map(c => ({name: c.name, qty: c.n}))});
     if (res.error === "AUTH") { $("send").disabled = false; $("panel").style.display = "none"; logout("Your session expired. Please log in again."); return; }
@@ -717,7 +827,7 @@ $("send").onclick = async () => {
     cards.forEach(c => c.redraw());
     custom.length = 0; renderCustom();
     loadStock();
-    $("note").value = ""; $("useDate").value = ""; invalidateDraft();
+    $("note").value = ""; $("useDate").value = ""; $("pickupDate").value = ""; $("pickupTime").value = ""; invalidateDraft();
     $("panel").style.display = "none";
     $("toast").textContent = "Order sent! Thank you, " + acctName() + ".";
     $("toast").style.display = "block";
@@ -735,6 +845,35 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
   del: k => { try { localStorage.removeItem(k); } catch (e) {} }
 };
+/* ---------- The look of the site, from the Settings tab ---------- */
+// Colours, font, logo, name and tagline all come from the sheet. Anything missing keeps the shipped
+// look, and the last good theme is cached so the first paint after a reload does not flash.
+function paintTheme(t) {
+  if (!t || typeof t !== "object") return;
+  const root = document.documentElement.style;
+  if (t.accent) root.setProperty("--accent", t.accent);
+  if (t.bg) root.setProperty("--bg", t.bg);
+  if (t.card) root.setProperty("--card", t.card);
+  if (t.text) root.setProperty("--text", t.text);
+  if (t.font) document.body.style.fontFamily = '"' + String(t.font).replace(/["\\]/g, "") + '", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  if (t.name) {
+    document.title = t.name;
+    ["storeName", "authName"].forEach(id => { const el = $(id); if (el) el.textContent = t.name; });
+  }
+  if (t.tagline) { const el = $("tagline"); if (el) el.textContent = t.tagline; }
+  const logo = $("logo"), mark = $("logoMark");
+  if (logo && mark) {
+    if (t.logo) { logo.src = t.logo; logo.hidden = false; mark.hidden = true; }
+    else { logo.hidden = true; logo.removeAttribute("src"); mark.hidden = false; }
+  }
+}
+function applyTheme(t) {
+  if (!t || typeof t !== "object") return;
+  store.set("mej_theme", JSON.stringify(t));
+  paintTheme(t);
+}
+try { paintTheme(JSON.parse(store.get("mej_theme") || "null")); } catch (e) {}
+
 function getToken() { return store.get("mej_token"); }
 function acctName() { return store.get("mej_name") || ""; }
 async function api(body) {
@@ -747,6 +886,7 @@ function enterApp() {
   $("acctbar").style.display = "block";
   $("hello").textContent = acctName();
   $("viewSwitch").hidden = !canFulfil();
+  $("manageBtn").hidden = !canManage();
   setView(canFulfil() ? (localStorage.getItem("mej_view") || "order") : "order", false);
   paintAvatar();
   loadAvatar();
@@ -754,7 +894,8 @@ function enterApp() {
 }
 function logout(m) {
   store.del("mej_token"); store.del("mej_name"); store.del("mej_role");
-  $("viewSwitch").hidden = true; $("acctMenu").hidden = true; $("ppanel").style.display = "none";
+  $("viewSwitch").hidden = true; $("manageBtn").hidden = true; $("acctMenu").hidden = true;
+  $("ppanel").style.display = "none"; $("mpanel").style.display = "none";
   avatarData = ""; paintAvatar();
   setView("order", false);
   Object.keys(qty).forEach(k => qty[k] = 0);
@@ -825,27 +966,44 @@ function renderReturnForm(order, row) {
   const hasReusable = order.reserved.some(l => l.kind === "reusable");
   const intro=document.createElement("p");
   intro.textContent = hasReusable
-    ? "Enter how much comes back into stock. Anything you leave out stays off the count, used up or lost. Amounts, not packs. One report per order."
-    : "Enter the unused amount, not packs. Submit one report for this order.";
+    ? "Enter how many of each came back, and how many of those came back damaged. A Respo checks them in, then they go back into stock. Anything you leave out stays off the count, used up or lost. Amounts, not packs. One report per order."
+    : "Enter the unused amount, not packs. A Respo checks it in, then it goes back into stock. Submit one report for this order.";
   wrap.append(intro);
+  if (hasReusable) {
+    const head=document.createElement("div"); head.className="return-head";
+    const a=document.createElement("span"), b=document.createElement("span"), c=document.createElement("span");
+    b.textContent="Came back"; c.textContent="Damaged";
+    head.append(a,b,c); wrap.append(head);
+  }
   const inputs=order.reserved.map((line,i)=>{
     const field=document.createElement("div"); field.className="return-row";
-    const label=document.createElement("label"), hint=document.createElement("small"), input=document.createElement("input");
     const reusable = line.kind === "reusable";
+    const label=document.createElement("label"), hint=document.createElement("small"), input=document.createElement("input");
+    if (reusable) field.classList.add("three");
     input.id="return-"+order.id+"-"+i; input.type="number"; input.min=0; input.max=line.pieces; input.step="any"; input.value="0"; input.required=true;
+    input.setAttribute("aria-label","How many came back of "+line.item);
     const variantText=[line.colour,line.material].filter(Boolean).join(", ");
-    label.htmlFor=input.id; label.textContent=line.item+(variantText ? " · "+variantText : "")+(reusable ? " · came back" : " · returned");
+    label.htmlFor=input.id; label.textContent=line.item+(variantText ? " · "+variantText : "")+(reusable ? " · came back" : " · unused");
     hint.textContent=reusable ? fmt(line.pieces)+" issued, enter how much came back" : fmt(line.pieces)+" reserved, enter how much is unused";
     label.append(hint);
-    field.append(label,input); wrap.append(field); return {item:line.item, colour:line.colour || "", material:line.material || "", input};
+    field.append(label,input);
+    let dmg=null;
+    if (reusable) {
+      dmg=document.createElement("input"); dmg.type="number"; dmg.min=0; dmg.max=line.pieces; dmg.step="any"; dmg.value="0";
+      dmg.setAttribute("aria-label","How many came back damaged of "+line.item);
+      dmg.placeholder="damaged"; dmg.title="Of the pieces that came back, how many are damaged";
+      field.append(dmg);
+    }
+    wrap.append(field);
+    return {item:line.item, colour:line.colour || "", material:line.material || "", input, dmg};
   });
   const save=document.createElement("button"), none=document.createElement("button");
   save.className="send"; save.textContent=hasReusable ? "Save report" : "Save leftovers";
   none.className="close"; none.textContent=hasReusable ? "Nothing came back" : "No leftovers";
   async function submit(noneSelected) {
-    if (!noneSelected && inputs.some(x=>!x.input.checkValidity())) { inputs.find(x=>!x.input.checkValidity()).input.reportValidity(); return; }
-    const lines=noneSelected ? [] : inputs.map(x=>({item:x.item, colour:x.colour, material:x.material, pieces:Number(x.input.value)}));
-    if (!noneSelected && !lines.some(x=>x.pieces>0)) { historyMsg("Enter a quantity or select " + (hasReusable ? "Nothing came back" : "No leftovers") + ".",true); return; }
+    if (!noneSelected && inputs.some(x=>!x.input.checkValidity() || (x.dmg && !x.dmg.checkValidity()))) { const bad=inputs.find(x=>!x.input.checkValidity() || (x.dmg && !x.dmg.checkValidity())); (bad.input.checkValidity() ? bad.dmg : bad.input).reportValidity(); return; }
+    const lines=noneSelected ? [] : inputs.map(x=>({item:x.item, colour:x.colour, material:x.material, pieces:Number(x.input.value), damaged:x.dmg ? Number(x.dmg.value || 0) : 0}));
+    if (!noneSelected && !lines.some(x=>x.pieces>0 || x.damaged>0)) { historyMsg("Enter a quantity or select " + (hasReusable ? "Nothing came back" : "No leftovers") + ".",true); return; }
     save.disabled=none.disabled=true;
     historyMsg("Saving…");
     try {
@@ -854,7 +1012,10 @@ function renderReturnForm(order, row) {
       if (!res.ok) {historyMsg(res.error || "Could not save this report.",true);return;}
       await loadStock();
       await openHistory(order.id);
-      historyMsg(res.alreadyRecorded ? "A report is already saved for this order." : noneSelected ? "Saved: nothing to report." : "Report saved. Available stock is updated.");
+      historyMsg(res.alreadyRecorded ? "A report is already saved for this order."
+        : noneSelected ? "Saved: nothing to report."
+        : res.waiting ? "Report saved. A Respo has to check the pieces in before they go back into stock."
+        : "Report saved. The order is closed.");
     } catch(e) {historyMsg("Could not confirm the report. Try again.",true);}
     finally {save.disabled=none.disabled=false;}
   }
@@ -877,13 +1038,23 @@ async function openHistory(pick = "") {
     let highlighted=false;
     for (const o of res.orders) {
       const row=document.createElement("div"); row.className="hrow";
-      const top=document.createElement("div"), when=document.createElement("small"), st=document.createElement("span");
-      when.textContent=new Date(o.time).toLocaleString(); st.className="stat"; st.textContent=o.status || "New";
-      top.append(when,st);
+      const top=document.createElement("div"), when=document.createElement("small");
+      when.textContent=new Date(o.time).toLocaleString();
+      top.append(when, statusChip(o.statusKey || "requested", o.status || "Requested"));
       const body=document.createElement("div"); body.textContent=o.items;
       row.append(top,body);
+      if (o.purpose) {const p=document.createElement("div"); p.className="return-date"; p.textContent="For: "+o.purpose; row.append(p);}
+      if (o.respo) {
+        const who=document.createElement("div"); who.className="return-date";
+        who.textContent="Working on it: "+o.respo;
+        if (o.respoPhone) {const tel=document.createElement("a"); tel.href="tel:"+o.respoPhone.replace(/[^+\d]/g,""); tel.textContent=" · "+o.respoPhone; who.append(tel);}
+        row.append(who);
+      }
       if (o.useDate) {const date=document.createElement("div"); date.className="return-date"; date.textContent="Use date: "+prettyDay(o.useDate); row.append(date);}
-      if (o.returnRecorded) {const done=document.createElement("div"); done.className="return-date"; done.textContent=o.hasReusable ? "Returns recorded" : "Leftovers recorded"; row.append(done);}
+      if (o.pickup) {const pick=document.createElement("div"); pick.className="return-date"; pick.textContent="Pickup: "+o.pickup; row.append(pick);}
+      if (o.returnPending) {const w=document.createElement("div"); w.className="return-date"; w.textContent="Reported back. A Respo still has to check the pieces in."; row.append(w);}
+      else if (o.returnConfirmed) {const w=document.createElement("div"); w.className="return-date"; w.textContent=(o.hasReusable ? "Returns checked in" : "Leftovers checked in")+(o.returnedAt ? " on "+o.returnedAt : "")+"."; row.append(w);}
+      else if (o.returnRecorded) {const done=document.createElement("div"); done.className="return-date"; done.textContent=o.hasReusable ? "Returns recorded" : "Leftovers recorded"; row.append(done);}
       if (o.canReturn) {
         const action=document.createElement("button"); action.className="close"; action.textContent=o.hasReusable ? "Report returns" : "Report leftovers";
         action.onclick=()=>{action.remove(); renderReturnForm(o,row);}; row.append(action);
@@ -895,7 +1066,12 @@ async function openHistory(pick = "") {
   } catch (e) { $("hlist").textContent="Could not load your orders."; }
 }
 // ---- Views, account menu and profile -------------------------------------------------------
-const canFulfil = () => store.get("mej_role") === "respo";
+// jk orders, respo works orders, accompo manages stock and items, admin does both plus access and
+// any order's status. The server checks every one of these again on every call.
+const role = () => store.get("mej_role") || "jk";
+const canFulfil = () => role() === "respo" || role() === "admin";
+const canManage = () => role() === "accompo" || role() === "admin";
+const canAdmin = () => role() === "admin";
 let view = "order";
 let avatarData = "";
 function paintAvatar() {
@@ -957,17 +1133,58 @@ async function loadFulfil() {
     res.orders.forEach(o => list.append(fulfilCard(o)));
   } catch (e) { $("flist").textContent = "Could not load orders."; }
 }
+function statusChip(key, label) {
+  const s = document.createElement("span");
+  s.className = "chipstat " + (key || "requested");
+  s.textContent = label || "Requested";
+  return s;
+}
+// One place for the lifecycle buttons, so every step reports the same way.
+async function fulfilAct(action, orderId, extra, btn) {
+  if (btn) btn.disabled = true;
+  $("fmsg").className = "msg"; $("fmsg").textContent = "Saving…";
+  try {
+    const res = await api(Object.assign({action: action, token: getToken(), orderId: orderId}, extra || {}));
+    if (res.error === "AUTH") { logout("Your session expired. Please log in again."); return res; }
+    if (!res.ok) { $("fmsg").textContent = res.error || "Could not save that."; $("fmsg").className = "msg err"; if (btn) btn.disabled = false; return res; }
+    if (action === "confirmReturn") {
+      const back = (res.back || []).map(x => fmt(x.pieces) + " " + x.item).join(", ");
+      const hurt = (res.damaged || []).map(x => fmt(x.pieces) + " " + x.item).join(", ");
+      $("fmsg").textContent = "Checked in." + (back ? " Back on the shelf: " + back + "." : " Nothing went back on the shelf.")
+        + (hurt ? " Damaged: " + hurt + "." : "")
+        + (res.email && res.email.sent ? " The volunteer was emailed." : "");
+    } else if (res.confirmation) {
+      const c = res.confirmation;
+      $("fmsg").textContent = c.sent ? "Saved. The volunteer was emailed at " + c.to + "."
+        : c.to ? "Saved. The email to " + c.to + " is ready and not sent, because sending is off."
+        : "Saved. The volunteer has no email on file.";
+    } else if (res.short && res.short.length) {
+      $("fmsg").textContent = "Saved. Still to buy: " + res.short.map(x => fmt(x.need) + " " + x.item).join(", ") + ".";
+    } else {
+      $("fmsg").textContent = action === "claim" ? "You are working on this order now."
+        : action === "purchase" ? "Saved." : action === "ready" ? "Marked ready for pickup."
+        : action === "done" ? "Order closed." : "Saved.";
+    }
+    $("fmsg").className = "msg ok";
+    await loadFulfil();
+    return res;
+  } catch (e) { $("fmsg").textContent = "Could not save that. Try again."; $("fmsg").className = "msg err"; if (btn) btn.disabled = false; return null; }
+}
 function fulfilCard(o) {
   const card = document.createElement("div"); card.className = "forder";
+  const head = document.createElement("div"); head.className = "fhead";
   const h = document.createElement("h3"); h.textContent = o.name || "Volunteer";
-  const who = document.createElement("div"); who.className = "who";
-  who.textContent = (o.useDate ? "Needed " + prettyDay(o.useDate) : "No use date") + " · " + (o.status || "New") + (o.fulfilled ? " · fulfilled" : "");
-  card.append(h, who);
+  head.append(h, statusChip(o.statusKey, o.status));
+  card.append(head);
+  const when = document.createElement("div"); when.className = "who";
+  when.textContent = (o.useDate ? "Needed " + prettyDay(o.useDate) : "No use date") + (o.pickup ? " · pickup " + o.pickup : "");
+  card.append(when);
+  if (o.purpose) { const p = document.createElement("div"); p.className = "who"; p.textContent = "For: " + o.purpose; card.append(p); }
+  if (o.respo) { const r = document.createElement("div"); r.className = "who"; r.textContent = "Working on it: " + o.respo + (o.started ? ", since " + o.started : ""); card.append(r); }
   if (o.phone) {
     const tel = document.createElement("a"); tel.className = "who"; tel.href = "tel:" + o.phone.replace(/[^+\d]/g, "");
     tel.textContent = "Phone: " + o.phone; card.append(tel);
   }
-  if (o.note) { const n = document.createElement("div"); n.className = "who"; n.textContent = "Note: " + o.note; card.append(n); }
   const inputs = [];
   o.lines.forEach(l => {
     const row = document.createElement("div"); row.className = "fline";
@@ -975,14 +1192,16 @@ function fulfilCard(o) {
     const v = [l.colour, l.material].filter(Boolean).join(", ");
     const b = document.createElement("b"); b.textContent = l.item + (v ? " · " + v : "");
     const small = document.createElement("small");
-    small.textContent = o.fulfilled ? "Asked " + fmt(l.pieces) : "Asked " + fmt(l.pieces) + " · in stock " + fmt(l.inStock) + " · to buy " + fmt(l.toBuy);
+    small.textContent = o.statusKey === "requested"
+      ? "Asked " + fmt(l.pieces) + " · in stock " + fmt(l.inStock) + " · to buy " + fmt(l.toBuy)
+      : "Asked " + fmt(l.pieces) + " · held " + fmt(l.taken) + (l.toBuy > 0 ? " · still to buy " + fmt(l.toBuy) : " · all found");
     label.append(b, small); row.append(label);
     if (o.fulfilled) {
       const rec = (o.record && o.record.lines || []).find(x => x.item === l.item && (x.colour || "") === (l.colour || "") && (x.material || "") === (l.material || "")) || {};
       const got = document.createElement("div"); got.textContent = "bought " + fmt(rec.bought || 0);
       const paid = document.createElement("div"); paid.textContent = "paid " + money(rec.price);
       row.append(got, paid);
-    } else {
+    } else if (o.statusKey === "working") {
       const q = document.createElement("input"); q.type = "number"; q.min = "0"; q.step = "any"; q.value = String(round3(l.toBuy)); q.setAttribute("aria-label", "Amount bought of " + l.item);
       const pr = document.createElement("input"); pr.type = "number"; pr.min = "0"; pr.step = "0.01"; pr.placeholder = "0"; pr.setAttribute("aria-label", "Price paid for " + l.item);
       const qWrap = document.createElement("label"), qCap = document.createElement("small");
@@ -997,29 +1216,61 @@ function fulfilCard(o) {
   if (o.fulfilled) {
     const t = document.createElement("div"); t.className = "tot"; t.textContent = "Total " + money(o.record && o.record.total) + " · recorded by " + ((o.record && o.record.by) || "a respo");
     card.append(t);
-  } else {
-    const save = document.createElement("button"); save.className = "send"; save.textContent = "Save purchase";
-    save.onclick = () => saveFulfil(o, inputs, save);
-    card.append(save);
   }
+  if (o.returnPending && o.report && Array.isArray(o.report.lines)) {
+    const box = document.createElement("div"); box.className = "retbox";
+    const t = document.createElement("b");
+    t.textContent = "Reported back by " + (o.report.by || o.name) + " · check the pieces before confirming:";
+    box.append(t);
+    o.report.lines.forEach(l => {
+      const line = document.createElement("div"); line.className = "return-date";
+      const v = [l.colour, l.material].filter(Boolean).join(", ");
+      line.textContent = l.item + (v ? " · " + v : "") + ": came back " + fmt(l.pieces) + (l.damaged ? ", damaged " + fmt(l.damaged) : "");
+      box.append(line);
+    });
+    card.append(box);
+  }
+  const actions = document.createElement("div"); actions.className = "factions";
+  if (o.returnPending && o.canConfirmReturn) {
+    const check = document.createElement("button"); check.className = "send"; check.textContent = "Confirm I received these";
+    check.onclick = () => fulfilAct("confirmReturn", o.id, null, check);
+    actions.append(check);
+  }
+  if (o.statusKey === "requested") {
+    const start = document.createElement("button"); start.className = "send"; start.textContent = "Start working on it";
+    start.onclick = () => fulfilAct("claim", o.id, null, start);
+    actions.append(start);
+  }
+  if (o.statusKey === "working") {
+    if (!o.fulfilled) {
+      const save = document.createElement("button"); save.className = "send"; save.textContent = "Save what I bought";
+      save.onclick = async () => {
+        save.disabled = true;
+        const res = await fulfilAct("purchase", o.id, { lines: inputs.map(x => ({ item: x.l.item, colour: x.l.colour, material: x.l.material, bought: Number(x.q.value || 0), price: Number(x.p.value || 0) })) }, save);
+        if (!res || !res.ok) save.disabled = false;
+      };
+      actions.append(save);
+    }
+    const ready = document.createElement("button"); ready.className = "close"; ready.textContent = "Mark ready for pickup";
+    ready.onclick = () => fulfilAct("ready", o.id, null, ready);
+    actions.append(ready);
+  }
+  if (o.statusKey === "ready") {
+    const done = document.createElement("button"); done.className = "send"; done.textContent = "Handed over, close it";
+    done.onclick = () => fulfilAct("done", o.id, null, done);
+    actions.append(done);
+  }
+  if (canAdmin()) {
+    const sel = document.createElement("select");
+    ["Requested", "Working on it", "Ready", "Done", "Cancelled"].forEach(v => { const op = document.createElement("option"); op.value = v; op.textContent = v; sel.append(op); });
+    if (o.statusKey === "returning") { const op = document.createElement("option"); op.value = o.status; op.textContent = o.status; op.disabled = true; sel.append(op); }
+    sel.value = o.status;
+    const set = document.createElement("button"); set.className = "linkbtn"; set.textContent = "Set status";
+    set.onclick = () => fulfilAct("adminStatus", o.id, { status: sel.value }, set);
+    actions.append(sel, set);
+  }
+  if (actions.children.length) card.append(actions);
   return card;
-}
-async function saveFulfil(o, inputs, btn) {
-  btn.disabled = true;
-  $("fmsg").textContent = "Saving…"; $("fmsg").className = "msg";
-  try {
-    const res = await api({action:"fulfil", token:getToken(), orderId:o.id,
-      lines:inputs.map(x => ({item:x.l.item, colour:x.l.colour, material:x.l.material, bought:Number(x.q.value || 0), price:Number(x.p.value || 0)}))});
-    if (res.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
-    if (!res.ok) { $("fmsg").textContent = res.error || "Could not save the purchase."; $("fmsg").className = "msg err"; btn.disabled = false; return; }
-    const c = res.confirmation || {};
-    $("fmsg").textContent = res.alreadyRecorded ? "This order was already recorded."
-      : c.sent ? "Saved. Confirmation sent to " + c.to + "."
-      : c.to ? "Saved. Confirmation ready for " + c.to + " and not sent, because sending is still off."
-      : "Saved. This volunteer has no email on file, so no confirmation could be prepared.";
-    $("fmsg").className = "msg ok";
-    await loadFulfil();
-  } catch (e) { $("fmsg").textContent = "Could not confirm the purchase. Try again."; $("fmsg").className = "msg err"; btn.disabled = false; }
 }
 
 // ---- Profile ------------------------------------------------------------------------------
@@ -1109,6 +1360,175 @@ $("psave").onclick = async () => {
   } catch (e) { $("pmsg").textContent = "Could not save. Try again."; $("pmsg").className = "msg err"; }
   finally { $("psave").disabled = false; }
 };
+
+// ---- Manage: reports, stock levels, new items, access requests ------------------------------
+let reportRange = "week";
+function mShow(name) {
+  const panes = {reports:"mReports", stock:"mStock", add:"mAdd", look:"mLook", access:"mAccess"};
+  const tabs = {reports:"mtabReports", stock:"mtabStock", add:"mtabAdd", look:"mtabLook", access:"mtabAccess"};
+  Object.keys(panes).forEach(k => { $(panes[k]).hidden = k !== name; $(tabs[k]).classList.toggle("on", k === name); });
+}
+async function openManage() {
+  $("mpanel").style.display = "flex";
+  $("mmsg").textContent = ""; $("mmsg").className = "msg";
+  $("mtabAccess").hidden = !canAdmin();
+  mShow("reports");
+  loadReports(reportRange);
+  renderStockList();
+  if (canAdmin()) loadPending();
+}
+$("manageBtn").onclick = () => { $("acctMenu").hidden = true; openManage(); };
+$("mclose").onclick = () => { $("mpanel").style.display = "none"; $("acctBtn").focus(); };
+$("mtabReports").onclick = () => { mShow("reports"); loadReports(reportRange); };
+$("mtabStock").onclick = () => { mShow("stock"); renderStockList(); };
+$("mtabAdd").onclick = () => mShow("add");
+$("mtabLook").onclick = () => { mShow("look"); loadLook(); };
+$("mtabAccess").onclick = () => { mShow("access"); loadPending(); };
+$("rangeWeek").onclick = () => loadReports("week");
+$("rangeMonth").onclick = () => loadReports("month");
+$("rangeYear").onclick = () => loadReports("year");
+
+function reportRows(box, title, rows) {
+  if (!rows.length) return;
+  if (title) { const h = document.createElement("h4"); h.textContent = title; box.append(h); }
+  rows.forEach(([left, right]) => {
+    const row = document.createElement("div"); row.className = "rrow";
+    const a = document.createElement("span"); a.textContent = left;
+    const b = document.createElement("span"); b.className = "rnum"; b.textContent = right;
+    row.append(a, b); box.append(row);
+  });
+}
+async function loadReports(range) {
+  reportRange = range;
+  ["week","month","year"].forEach(r => $("range" + r[0].toUpperCase() + r.slice(1)).classList.toggle("on", r === range));
+  const box = $("reportBody"); box.textContent = "Loading…";
+  try {
+    const r = await api({action: "reports", token: getToken(), range: range});
+    if (!r.ok) { box.textContent = r.error || "Could not load the report."; return; }
+    box.textContent = "";
+    const span = document.createElement("p"); span.className = "next-hint"; span.textContent = r.from + " to " + r.to; box.append(span);
+    reportRows(box, "", [["Orders", fmt(r.orders)], ["Items", fmt(r.pieces)], ["Paid", money(r.paid)]]);
+    reportRows(box, "What was ordered", r.items.map(i => [i.item, fmt(i.pieces)]));
+    reportRows(box, "Lost and damaged", r.losses.map(l => [l.item, (l.lost ? "lost " + fmt(l.lost) : "") + (l.lost && l.damaged ? ", " : "") + (l.damaged ? "damaged " + fmt(l.damaged) : "")]));
+    reportRows(box, "What it was for", r.purposes.map(p => [p.purpose, String(p.orders)]));
+    if (r.returnsPending) {
+      const wait = document.createElement("p"); wait.className = "next-hint";
+      wait.textContent = r.returnsPending + " return" + (r.returnsPending === 1 ? " is" : "s are") + " reported and still to be checked in. They count as lost or damaged only after a Respo confirms them.";
+      box.append(wait);
+    }
+    if (!r.orders) { const none = document.createElement("p"); none.className = "next-hint"; none.textContent = "Nothing ordered in this period."; box.append(none); }
+  } catch (e) { box.textContent = "Could not load the report."; }
+}
+async function loadLook() {
+  const box = $("lookList"); box.textContent = "Loading…";
+  try {
+    const r = await api({action: "settings", token: getToken()});
+    if (!r.ok) { box.textContent = r.error || "Could not load the look of the site."; return; }
+    box.textContent = "";
+    if (r.created) {
+      const p = document.createElement("p"); p.className = "next-hint";
+      p.textContent = "A Settings tab was added to the sheet with these names, so they can be edited there too.";
+      box.append(p);
+    }
+    r.settings.forEach(s => {
+      const row = document.createElement("div"); row.className = "lrow";
+      const id = "look-" + s.key.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
+      const label = document.createElement("label"); label.htmlFor = id; label.textContent = s.key;
+      const input = document.createElement("input"); input.type = "text"; input.id = id; input.value = s.value || "";
+      input.placeholder = s.def || "blank";
+      const save = document.createElement("button"); save.className = "linkbtn"; save.textContent = "Save";
+      save.onclick = async () => {
+        save.disabled = true;
+        const res = await api({action: "setSetting", token: getToken(), key: s.key, value: input.value});
+        $("mmsg").textContent = res.ok ? "Saved " + s.key + "." : (res.error || "Could not save that.");
+        $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
+        save.disabled = false;
+        if (res.ok) { applyTheme(res.theme); input.value = res.value; }
+      };
+      row.append(label, input, save); box.append(row);
+    });
+  } catch (e) { box.textContent = "Could not load the look of the site."; }
+}
+function renderStockList() {
+  const box = $("stockList"); box.textContent = "";
+  if (!ITEMS.length) { box.textContent = "The catalog is still loading."; return; }
+  ITEMS.forEach(it => it.variants.forEach(v => {
+    const row = document.createElement("div"); row.className = "srow";
+    const name = document.createElement("span");
+    name.textContent = it.name + ([v.colour, v.material].filter(Boolean).length ? " · " + [v.colour, v.material].filter(Boolean).join(", ") : "");
+    const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.step = "any";
+    input.value = String(Number.isFinite(v.stock) ? v.stock : 0);
+    input.setAttribute("aria-label", "Stock of " + name.textContent);
+    const save = document.createElement("button"); save.className = "linkbtn"; save.textContent = "Save";
+    save.onclick = async () => {
+      save.disabled = true;
+      const r = await api({action: "setStock", token: getToken(), item: it.name, colour: v.colour, material: v.material, stock: Number(input.value)});
+      $("mmsg").textContent = r.ok ? "Saved " + it.name + " at " + fmt(r.stock) + "." : (r.error || "Could not save that.");
+      $("mmsg").className = "msg " + (r.ok ? "ok" : "err");
+      save.disabled = false;
+      if (r.ok) { await loadStock(); renderStockList(); }
+    };
+    row.append(name, input, save);
+    if (v === it.variants[0]) {
+      const photo = document.createElement("input"); photo.type = "text"; photo.className = "photolink";
+      photo.value = it.photo || ""; photo.placeholder = "Photo link"; photo.setAttribute("aria-label", "Photo link for " + it.name);
+      const psave = document.createElement("button"); psave.className = "linkbtn"; psave.textContent = "Save photo";
+      psave.onclick = async () => {
+        psave.disabled = true;
+        const r = await api({action: "setItemPhoto", token: getToken(), item: it.name, colour: v.colour, material: v.material, photo: photo.value.trim()});
+        $("mmsg").textContent = r.ok ? (photo.value.trim() ? "Photo saved for " + it.name + "." : "Photo removed from " + it.name + ".") : (r.error || "Could not save that photo.");
+        $("mmsg").className = "msg " + (r.ok ? "ok" : "err");
+        psave.disabled = false;
+        if (r.ok) { await loadStock(); renderStockList(); }
+      };
+      row.append(photo, psave);
+      if (it.img) { const thumb = document.createElement("img"); thumb.className = "thumb"; thumb.src = it.img; thumb.alt = ""; row.prepend(thumb); }
+    }
+    box.append(row);
+  }));
+}
+$("nSave").onclick = async () => {
+  const name = $("nName").value.trim();
+  if (!name) { $("mmsg").textContent = "Give the item a name."; $("mmsg").className = "msg err"; return; }
+  $("nSave").disabled = true;
+  const r = await api({action: "addItem", token: getToken(), name: name,
+    stock: Number($("nStock").value || 0), cat: $("nCat").value.trim(), colour: $("nColour").value.trim(),
+    material: $("nMaterial").value.trim(), unit: $("nUnit").value.trim(), pack: $("nPack").value, type: $("nType").value});
+  $("mmsg").textContent = r.ok ? "Added " + name + "." : (r.error || "Could not add that item.");
+  $("mmsg").className = "msg " + (r.ok ? "ok" : "err");
+  $("nSave").disabled = false;
+  if (r.ok) {
+    $("nName").value = $("nCat").value = $("nColour").value = $("nMaterial").value = $("nUnit").value = $("nPack").value = "";
+    $("nStock").value = "0";
+    await loadStock(); renderStockList(); mShow("stock");
+  }
+};
+async function loadPending() {
+  const box = $("accessList");
+  if (!canAdmin()) { box.textContent = "Only an Admin can approve access."; return; }
+  box.textContent = "Loading…";
+  try {
+    const r = await api({action: "pendingSignups", token: getToken()});
+    if (!r.ok) { box.textContent = r.error || "Could not load the requests."; return; }
+    box.textContent = "";
+    if (!r.pending.length) { box.textContent = "No one is waiting for access."; return; }
+    r.pending.forEach(p => {
+      const row = document.createElement("div"); row.className = "arow";
+      const who = document.createElement("span"); who.textContent = p.name + " · " + p.email;
+      const yes = document.createElement("button"); yes.className = "linkbtn"; yes.textContent = "Approve";
+      const no = document.createElement("button"); no.className = "linkbtn"; no.textContent = "Reject";
+      const decide = async (approve) => {
+        const res = await api({action: "decideSignup", token: getToken(), name: p.name, approve: approve});
+        $("mmsg").textContent = res.ok ? (approve ? "Approved " + p.name + "." : "Rejected " + p.name + ".") : (res.error || "Could not save that.");
+        $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
+        if (res.ok) loadPending();
+      };
+      yes.onclick = () => decide(true);
+      no.onclick = () => decide(false);
+      row.append(who, yes, no); box.append(row);
+    });
+  } catch (e) { box.textContent = "Could not load the requests."; }
+}
 
 $("histBtn").onclick=()=>{ $("acctMenu").hidden = true; openHistory(); };
 $("hclose").onclick=()=>{$("hpanel").style.display="none"; $("histBtn").focus();};
