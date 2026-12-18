@@ -173,6 +173,7 @@ input[type=date]{width:100%;min-height:42px;color-scheme:light dark}
 .return-row label{margin:0;font-weight:500}
 .return-row small{display:block;font-weight:400}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #3182ce;outline-offset:2px}
+.mtitle{margin:16px 0 4px;font-size:.92rem;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
 .msg{margin-top:10px;font-weight:600}.ok{color:var(--ok)}.err{color:#e03131}
 #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;display:none;z-index:9}
 </style>
@@ -183,7 +184,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <div class="brand">
       <img id="logo" class="logo" alt="" hidden>
       <h1><span id="logoMark" class="logomark" aria-hidden="true">🛍️</span> <span id="storeName">M.E.J. Super Market</span></h1>
-      <p id="tagline">J.K., pick what you need from storage.</p>
+      <p id="tagline">Pick what you need from storage.</p>
     </div>
     <div class="acct" id="acctbar">
       <button id="acctBtn" class="acctbtn" aria-haspopup="menu" aria-expanded="false">
@@ -206,7 +207,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div id="auth">
   <div class="box">
     <h2><span aria-hidden="true">🛍️</span> <span id="authName">M.E.J. Super Market</span></h2>
-    <p style="margin:0;color:var(--muted)">Log in with your J.K. account to order.</p>
+    <p style="margin:0;color:var(--muted)">Log in with your store account to order.</p>
     <div class="tabs"><button id="tabLogin" class="on">Log in</button><button id="tabReg">Request account</button></div>
     <input type="text" id="aName" placeholder="Your name" autocomplete="username">
     <input type="email" id="aEmail" placeholder="Email" autocomplete="email" hidden>
@@ -348,7 +349,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       <p class="next-hint">These live on the Settings tab of the sheet. Change them here or there.</p>
       <div id="lookList">Loading…</div>
     </div>
-    <div id="mAccess" hidden><div id="accessList">Loading…</div></div>
+    <div id="mAccess" hidden>
+      <h3 class="mtitle">Waiting for access</h3>
+      <div id="accessList">Loading…</div>
+      <h3 class="mtitle">Who can do what</h3>
+      <p class="next-hint">Change someone's role here instead of editing the Role column by hand. Only an Admin can do this, and the last Admin cannot be stepped down, so there is always someone who can approve accounts.</p>
+      <div id="roleList">Loading…</div>
+    </div>
     <div class="msg" id="mmsg" role="status"></div>
     <p class="next-hint" id="mbuild"></p>
     <button class="close" id="mclose">Close</button>
@@ -377,6 +384,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <script>
 /* ============ 1) PASTE YOUR GOOGLE SCRIPT LINK (ends in /exec) BETWEEN THE QUOTES ============ */
+// The page's own version, so a page older than the Apps Script is impossible to miss: the profile and
+// the Manage panel show both numbers, and they only match when both halves were deployed.
+const PAGE_BUILD = "2026-12-18.10";
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtchGpiwC1jFevCcCC0e_fC8_lejxgdwgirqfUx7CQfOajWij4LVO0Am5KrJ0gEXwFnA/exec";
 
 /* ============ 2) YOUR MATERIALS ============
@@ -1459,7 +1469,7 @@ async function openProfile() {
   $("pphone").value = ""; $("pfile").value = ""; profilePhoto = "";
   profileColor = ""; profilePalette = []; profileAuto = ""; colourTouched = false; paintColors();
   $("pstate").textContent = "Loading…";
-  if ($("pbuild")) $("pbuild").textContent = appBuild ? "App build " + appBuild : "";
+  if ($("pbuild")) $("pbuild").textContent = "Page build " + PAGE_BUILD + (appBuild ? " · Apps Script " + appBuild : " · Apps Script build not read yet");
   paintAvatar();
   try {
     const r = await api({action:"profile", token:getToken()});
@@ -1560,8 +1570,8 @@ async function openManage() {
   if (canManage()) { mShow("reports"); loadReports(reportRange); }
   else { mShow("stock"); }
   renderStockList();
-  if (canAdmin()) loadPending();
-  $("mbuild").textContent = appBuild ? "App build " + appBuild : "App build unknown: reload the page to read it.";
+  if (canAdmin()) { loadPending(); loadRoles(); }
+  $("mbuild").textContent = "Page build " + PAGE_BUILD + " · Apps Script " + (appBuild || "build not read yet");
 }
 $("manageBtn").onclick = () => { $("acctMenu").hidden = true; openManage(); };
 $("mclose").onclick = () => { $("mpanel").style.display = "none"; $("acctBtn").focus(); };
@@ -1569,7 +1579,7 @@ $("mtabReports").onclick = () => { mShow("reports"); loadReports(reportRange); }
 $("mtabStock").onclick = () => { mShow("stock"); renderStockList(); };
 $("mtabAdd").onclick = () => mShow("add");
 $("mtabLook").onclick = () => { mShow("look"); loadLook(); };
-$("mtabAccess").onclick = () => { mShow("access"); loadPending(); };
+$("mtabAccess").onclick = () => { mShow("access"); loadPending(); loadRoles(); };
 $("rangeWeek").onclick = () => loadReports("week");
 $("rangeMonth").onclick = () => loadReports("month");
 $("rangeYear").onclick = () => loadReports("year");
@@ -1750,6 +1760,49 @@ $("nSave").onclick = async () => {
     }
   }
 };
+// Who has which role, and the one place to change it without opening the sheet. The server checks the
+// Admin right again on every save, and refuses to leave the store with no Admin at all.
+const ROLE_WORDS_ = { jk: "J.K.", respo: "Respo", accompo: "Accompo", admin: "Admin" };
+async function loadRoles() {
+  const box = $("roleList");
+  if (!canAdmin()) { box.textContent = "Only an Admin can change roles."; return; }
+  box.textContent = "Loading…";
+  try {
+    const r = await api({action: "accessList", token: getToken()});
+    if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+    if (!r.ok) { box.textContent = r.error || "Could not load the accounts."; return; }
+    box.textContent = "";
+    const roles = r.roles || ["jk", "respo", "accompo", "admin"];
+    const me = $("hello").textContent;
+    (r.accounts || []).forEach(a => {
+      const row = document.createElement("div"); row.className = "arow";
+      const who = document.createElement("span");
+      who.textContent = a.name + (a.name === me ? " (you)" : "") + (a.email ? " · " + a.email : "") + (a.waiting ? " · waiting for approval" : "");
+      const sel = document.createElement("select");
+      sel.setAttribute("aria-label", "Role for " + a.name);
+      roles.forEach(k => { const op = document.createElement("option"); op.value = k; op.textContent = ROLE_WORDS_[k] || k; sel.append(op); });
+      sel.value = a.role;
+      const save = document.createElement("button"); save.className = "linkbtn"; save.textContent = "Save role";
+      save.onclick = async () => {
+        save.disabled = true;
+        $("mmsg").textContent = "Saving…"; $("mmsg").className = "msg";
+        try {
+          const res = await api({action: "setRole", token: getToken(), name: a.name, role: sel.value});
+          if (res.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
+          $("mmsg").textContent = res.ok
+            ? (res.unchanged ? a.name + " is already " + (ROLE_WORDS_[res.role] || res.role) + "." : a.name + " is now " + (ROLE_WORDS_[res.role] || res.role) + ".")
+            : (res.error || "Could not save that role.");
+          $("mmsg").className = "msg " + (res.ok ? "ok" : "err");
+          if (res.ok && a.name === me) { setTimeout(() => location.reload(), 900); return; }
+          if (res.ok) loadRoles();
+        } catch (e) { $("mmsg").textContent = "Could not save that role."; $("mmsg").className = "msg err"; }
+        finally { save.disabled = false; }
+      };
+      row.append(who, sel, save); box.append(row);
+    });
+    if (!(r.accounts || []).length) box.textContent = "No accounts yet.";
+  } catch (e) { box.textContent = "Could not load the accounts."; }
+}
 async function loadPending() {
   const box = $("accessList");
   if (!canAdmin()) { box.textContent = "Only an Admin can approve access."; return; }
