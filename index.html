@@ -1646,13 +1646,20 @@ $("nSave").onclick = async () => {
   const r = await api({action: "addItem", token: getToken(), name: name,
     stock: Number($("nStock").value || 0), cat: $("nCat").value.trim(), colour: $("nColour").value.trim(),
     material: $("nMaterial").value.trim(), unit: $("nUnit").value.trim(), pack: $("nPack").value, type: $("nType").value});
-  $("mmsg").textContent = r.ok ? "Added " + name + "." : (r.error || "Could not add that item.");
+  $("mmsg").textContent = r.ok ? "Added " + name + (r.where ? " in " + r.where : "") + "." : (r.error || "Could not add that item.");
   $("mmsg").className = "msg " + (r.ok ? "ok" : "err");
   $("nSave").disabled = false;
   if (r.ok) {
     $("nName").value = $("nCat").value = $("nColour").value = $("nMaterial").value = $("nUnit").value = $("nPack").value = "";
     $("nStock").value = "0";
     await loadStock(); renderStockList(); mShow("stock");
+    // The sheet is the source of truth: if the fresh read does not have it, say so rather than claiming
+    // it worked. A write that vanished, landed elsewhere or was blocked shows up right here.
+    const seen = ITEMS.some(it => it.name.trim().toLowerCase() === name.toLowerCase());
+    if (!seen || r.kept === false) {
+      $("mmsg").textContent = "The sheet did not keep " + name + ". Check that the Inventory tab is named exactly Inventory, that it is not protected, and run inventoryCheck in the Apps Script editor.";
+      $("mmsg").className = "msg err";
+    }
   }
 };
 async function loadPending() {
