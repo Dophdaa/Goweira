@@ -25,6 +25,8 @@ input[type=text],input[type=password],textarea{width:100%;padding:11px;border:1p
 .prod .nm{padding:10px 10px 4px;font-weight:600;font-size:.95rem;flex:1}
 .prod .ct{padding:0 10px;color:var(--muted);font-size:.78rem}
 .rtag{margin-left:6px;padding:1px 6px;border-radius:99px;border:1px solid var(--line);font-size:.68rem;color:var(--muted)}
+.pick{display:flex;flex-direction:column;gap:4px;margin:0 10px 8px;font-size:.74rem;color:var(--muted)}
+.pick select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit}
 .ctl{padding:10px}
 .add{width:100%;padding:9px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
 .qty{display:none;align-items:center;justify-content:space-between}
@@ -194,6 +196,8 @@ let ITEMS = [
 
 const $ = id => document.getElementById(id);
 const ORIGINAL_ITEMS = ITEMS.slice();
+// The built-in list is the offline fallback: same grouping, with no stock figure until the sheet answers.
+ITEMS = groupRows(ITEMS.map(i => ({name:i.name, cat:i.cat, type:i.type, stock:null})));
 const qty = Object.create(null);
 let orderRequestId = null;
 const timeZone = "Africa/Cairo";
@@ -212,7 +216,8 @@ function invalidateDraft() { orderRequestId = null; }
 const custom = [];
 const cards = [];
 let activeCat = "All";
-const key = (n, u) => n + "|" + u;
+const sel = Object.create(null);
+const key = (n, c, m, u) => JSON.stringify([n, c || "", m || "", u]);
 
 function buildMarket() {
   $("chips").textContent = ""; $("grid").textContent = ""; cards.length = 0;
@@ -234,8 +239,12 @@ function buildMarket() {
     const units = it.units && it.units.length ? it.units : ["each"];
     const reusable = it.type === "reusable";
     const multi = units.length > 1;
+    const colours = [...new Set(it.variants.map(v => v.colour))];
+    const materials = [...new Set(it.variants.map(v => v.material))];
+    if (!sel[it.name] || !it.variants.some(v => v.colour === sel[it.name].colour && v.material === sel[it.name].material))
+      sel[it.name] = { colour: it.variants[0].colour, material: it.variants[0].material };
     let cur = 0;
-    units.forEach(u => qty[key(it.name, u)] = qty[key(it.name, u)] || 0);
+    it.variants.forEach(v => units.forEach(u => { const kk = key(it.name, v.colour, v.material, u); qty[kk] = qty[kk] || 0; }));
 
     const card = document.createElement("div"); card.className = "prod" + (multi ? " multi" : "");
     const ph = document.createElement("div"); ph.className = "ph"; ph.setAttribute("aria-hidden", "true");
@@ -251,6 +260,25 @@ function buildMarket() {
     if (reusable) { const badge = document.createElement("span"); badge.className = "rtag"; badge.textContent = "Reusable"; ct.append(badge); }
     const stk = document.createElement("div"); stk.className = "stk";
     card.append(it.img ? img : ph, nm, ct, stk);
+
+    const variant = () => it.variants.find(v => v.colour === sel[it.name].colour && v.material === sel[it.name].material) || it.variants[0];
+    const k = () => key(it.name, sel[it.name].colour, sel[it.name].material, units[cur]);
+    const size = u => (it.sizes && it.sizes[u]) || 1;
+    const at = u => qty[key(it.name, sel[it.name].colour, sel[it.name].material, u)] || 0;
+    const currentTotal = () => units.reduce((s, u) => s + at(u) * size(u), 0);
+    const itemTotal = () => { let s = 0; it.variants.forEach(v => units.forEach(u => s += qty[key(it.name, v.colour, v.material, u)] || 0)); return s; };
+
+    const picker = (label, values, get, put) => {
+      const wrap = document.createElement("label"); wrap.className = "pick";
+      const cap = document.createElement("span"); cap.textContent = label;
+      const box = document.createElement("select");
+      values.forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v || "Standard"; box.append(o); });
+      box.value = get();
+      box.onchange = () => { put(box.value); invalidateDraft(); redraw(); };
+      wrap.append(cap, box); return wrap;
+    };
+    if (colours.length > 1) card.append(picker("Colour", colours, () => sel[it.name].colour, v => sel[it.name].colour = v));
+    if (materials.length > 1) card.append(picker("Material", materials, () => sel[it.name].material, v => sel[it.name].material = v));
 
     const unitBtns = [];
     if (multi) {
@@ -274,12 +302,8 @@ function buildMarket() {
 
     const sum = document.createElement("div"); sum.className = "sum"; if (multi) card.append(sum);
 
-    const k = () => key(it.name, units[cur]);
-    const total = () => units.reduce((s, u) => s + qty[key(it.name, u)], 0);
-    const size = u => (it.sizes && it.sizes[u]) || 1;
-    const baseTotal = () => units.reduce((s, u) => s + qty[key(it.name, u)] * size(u), 0);
     function applyStock() {
-      const l = left(it.name);
+      const v = variant(), l = v ? v.stock : Infinity;
       if (reusable) {
         card.classList.remove("out");
         stk.textContent = l === Infinity ? "Stock unconfirmed" : l.toLocaleString() + " in circulation";
@@ -287,28 +311,29 @@ function buildMarket() {
       } else {
         card.classList.toggle("out", l <= 0);
         stk.textContent = l <= 0 ? "Out of stock" : (l !== Infinity ? l.toLocaleString() + " available" : "Stock unconfirmed");
-        plus.disabled = add.disabled = l <= 0 || baseTotal() + size(units[cur]) > l;
+        plus.disabled = add.disabled = l <= 0 || currentTotal() + size(units[cur]) > l;
       }
-      minus.disabled = qty[k()] === 0;
+      minus.disabled = at(units[cur]) === 0;
     }
     function redraw() {
       applyStock();
-      val.textContent = qty[k()];
-      card.classList.toggle("in", total() > 0);
-      if (multi) sum.textContent = units.filter(u => qty[key(it.name, u)] > 0).map(u => qty[key(it.name, u)] + " " + u).join(" + ");
+      val.textContent = at(units[cur]);
+      card.classList.toggle("in", itemTotal() > 0);
+      if (multi) sum.textContent = units.filter(u => at(u) > 0).map(u => at(u) + " " + u).join(" + ");
       refresh();
     }
     const set = n => {
       n = Math.max(0, n);
       if (!reusable) {
-        const others = baseTotal() - qty[k()] * size(units[cur]);
-        if (n > qty[k()] && others + n * size(units[cur]) > left(it.name)) { stk.textContent = "Not enough in stock"; return; }
+        const v = variant(), l = v ? v.stock : Infinity;
+        const others = currentTotal() - at(units[cur]) * size(units[cur]);
+        if (n > at(units[cur]) && others + n * size(units[cur]) > l) { stk.textContent = "Not enough in stock"; return; }
       }
       qty[k()] = n; invalidateDraft(); redraw();
     };
     add.onclick = () => set(1);
-    minus.onclick = () => set(qty[k()] - 1);
-    plus.onclick = () => set(qty[k()] + 1);
+    minus.onclick = () => set(at(units[cur]) - 1);
+    plus.onclick = () => set(at(units[cur]) + 1);
 
     $("grid").append(card);
     cards.push({card, it, redraw, applyStock});
@@ -357,49 +382,40 @@ $("reqNew").onclick = () => {
   $("reqName").focus();
 };
 
-// Live item list + stock from the Inventory tab (stock counted in single pieces)
-let stock = null;
+// Live catalog from the Inventory tab: one row per variant, stock counted in single pieces.
 function fromStockMap(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const entries = Object.entries(value);
   if (!entries.every(([k, v]) => k.trim() && typeof v === "number" && Number.isSafeInteger(v) && v >= 0)) return null;
-  const map = new Map(entries.map(([name, stock]) => [name.trim().toLowerCase(), {name:name.trim(), stock}]));
-  const configured = new Set();
-  const items = ORIGINAL_ITEMS.filter(it => map.has(it.name.toLowerCase())).map(it => {
-    const k = it.name.toLowerCase(); configured.add(k);
-    return {...it, stock:map.get(k).stock};
-  });
-  for (const [k, row] of map) if (!configured.has(k)) items.push({...row, cat:"Other", type:"consumable"});
-  return items;
+  return entries.map(([name, stock]) => ({name:name.trim(), stock}));
 }
-function left(name) {
-  if (!stock) return Infinity;
-  const v = stock[name.trim().toLowerCase()];
-  return v === undefined ? Infinity : v;
-}
-function normalizeItems(list) {
+function groupRows(rows) {
   const base = new Map(ORIGINAL_ITEMS.map(i => [i.name.trim().toLowerCase(), i]));
-  return list.map(x => {
-    const b = base.get(String(x.name).trim().toLowerCase()) || {};
-    const units = (x.units && x.units.length ? x.units : b.units) || undefined;
-    const img = x.img || b.img || "";
-    return {
-      name: String(x.name),
-      stock: Number(x.stock) || 0,
-      cat: x.cat || b.cat || "Other",
-      type: (x.type || b.type) === "reusable" ? "reusable" : "consumable",
-      img: img ? (/^(https?:|\/?images\/)/i.test(img) ? img : "images/" + img) : "",
-      emoji: x.emoji || b.emoji || "📦",
-      units: units && units.length ? units : undefined,
-      sizes: x.sizes || b.sizes || {}
-    };
+  const out = [], byName = new Map();
+  rows.forEach(r => {
+    const name = String(r.name == null ? "" : r.name).trim();
+    if (!name) return;
+    const k = name.toLowerCase(), b = base.get(k) || {};
+    let g = byName.get(k);
+    if (!g) {
+      const img = b.img || "";
+      g = {
+        name, cat: r.cat || b.cat || "Other",
+        type: (r.type || b.type) === "reusable" ? "reusable" : "consumable",
+        img: img ? (/^(https?:|\/?images\/)/i.test(img) ? img : "images/" + img) : "",
+        emoji: b.emoji || "📦",
+        units: b.units && b.units.length ? b.units : undefined,
+        sizes: b.sizes || {},
+        variants: []
+      };
+      byName.set(k, g); out.push(g);
+    }
+    const n = (r.stock === null || r.stock === undefined || r.stock === "") ? Infinity : Number(r.stock);
+    g.variants.push({colour: String(r.colour || ""), material: String(r.material || ""), stock: Number.isFinite(n) ? n : Infinity});
   });
+  return out;
 }
-function useCatalog(list) {
-  ITEMS = normalizeItems(list);
-  stock = Object.create(null);
-  ITEMS.forEach(i => stock[i.name.trim().toLowerCase()] = i.stock);
-}
+function useCatalog(rows) { ITEMS = groupRows(rows); }
 let loadRevision = 0;
 $("refreshStock").onclick = () => loadStock();
 async function loadStock() {
@@ -439,15 +455,19 @@ async function loadStock() {
   loadStock();
 })();
 
-// every chosen item+unit as {label, n}
+// every chosen item+variant+unit as {label, n}
 function chosen() {
   const out = [];
-  ITEMS.forEach(it => {
-    const units = it.units && it.units.length ? it.units : ["each"];
-    units.forEach(u => {
-      const n = qty[key(it.name, u)];
-      if (n > 0) out.push({label: u === "each" ? it.name : it.name + " (" + u + ")", n, item: it.name, unit: u, base: n * ((it.sizes && it.sizes[u]) || 1)});
-    });
+  Object.keys(qty).forEach(k => {
+    const n = qty[k];
+    if (!(n > 0)) return;
+    let parts; try { parts = JSON.parse(k); } catch (e) { return; }
+    const [name, colour, material, unit] = parts;
+    const it = ITEMS.find(i => i.name === name);
+    if (!it) return;
+    const variantText = [colour, material].filter(Boolean).join(", ");
+    const label = name + (variantText ? " · " + variantText : "") + (unit === "each" ? "" : " (" + unit + ")");
+    out.push({label, n, item: name, colour, material, unit, base: n * ((it.sizes && it.sizes[unit]) || 1)});
   });
   return out;
 }
@@ -500,7 +520,7 @@ $("send").onclick = async () => {
   try {
     orderRequestId ||= crypto.randomUUID();
     const res = await api({action: "order", token: getToken(), requestId:orderRequestId, useDate:useDate, note: $("note").value.trim(),
-      lines: chosen().map(c => ({item: c.item, unit: c.unit, qty: c.n})),
+      lines: chosen().map(c => ({item: c.item, colour: c.colour, material: c.material, unit: c.unit, qty: c.n})),
       custom: custom.map(c => ({name: c.name, qty: c.n}))});
     if (res.error === "AUTH") { $("send").disabled = false; $("panel").style.display = "none"; logout("Your session expired. Please log in again."); return; }
     if (!res.ok) { msg(res.error || "Could not send the order.", "err"); $("send").disabled = false; loadStock(); return; }
@@ -615,17 +635,18 @@ function renderReturnForm(order, row) {
     const label=document.createElement("label"), hint=document.createElement("small"), input=document.createElement("input");
     const reusable = line.kind === "reusable";
     input.id="return-"+order.id+"-"+i; input.type="number"; input.min=0; input.max=line.pieces; input.step=1; input.value="0"; input.required=true;
-    label.htmlFor=input.id; label.textContent=line.item+(reusable ? " · lost" : " · returned");
+    const variantText=[line.colour,line.material].filter(Boolean).join(", ");
+    label.htmlFor=input.id; label.textContent=line.item+(variantText ? " · "+variantText : "")+(reusable ? " · lost" : " · returned");
     hint.textContent=reusable ? line.pieces+" issued, count only what is lost" : line.pieces+" pieces reserved";
     label.append(hint);
-    field.append(label,input); wrap.append(field); return {item:line.item,input};
+    field.append(label,input); wrap.append(field); return {item:line.item, colour:line.colour || "", material:line.material || "", input};
   });
   const save=document.createElement("button"), none=document.createElement("button");
   save.className="send"; save.textContent=hasReusable ? "Save report" : "Save leftovers";
   none.className="close"; none.textContent=hasReusable ? "Nothing to report" : "No leftovers";
   async function submit(noneSelected) {
     if (!noneSelected && inputs.some(x=>!x.input.checkValidity())) { inputs.find(x=>!x.input.checkValidity()).input.reportValidity(); return; }
-    const lines=noneSelected ? [] : inputs.map(x=>({item:x.item,pieces:Number(x.input.value)}));
+    const lines=noneSelected ? [] : inputs.map(x=>({item:x.item, colour:x.colour, material:x.material, pieces:Number(x.input.value)}));
     if (!noneSelected && !lines.some(x=>x.pieces>0)) { historyMsg("Enter a quantity or select " + (hasReusable ? "Nothing to report" : "No leftovers") + ".",true); return; }
     save.disabled=none.disabled=true;
     historyMsg("Saving…");
