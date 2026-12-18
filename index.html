@@ -297,10 +297,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <p class="next-hint">A respo can call this number about an order. Your email is used for order updates.</p>
     <label id="pcolortitle">Your label colour</label>
     <div class="pcolors" id="pcolors" role="group" aria-labelledby="pcolortitle"></div>
-    <p class="next-hint">The colour of your name on an order you are working on. It is saved with your account, so it follows you to any device.</p>
+    <p class="next-hint" id="pcolornote">The colour of your name on an order you are working on. It is saved with your account, so it follows you to any device.</p>
     <p class="next-hint" id="ppreview"></p>
     <div class="msg" id="pmsg" role="status"></div>
     <button class="send" id="psave">Save profile</button>
+    <p class="next-hint" id="pbuild"></p>
     <button class="close" id="pclose">Close</button>
   </div>
 </div>
@@ -1411,6 +1412,8 @@ function fulfilCard(o) {
 
 // ---- Profile ------------------------------------------------------------------------------
 let profilePhoto = "", profileColor = "", profilePalette = [], profileAuto = "", colourTouched = false;
+// The same eight shades the server knows, so the picker still draws if the Apps Script is an older build.
+const PALETTE_ = ["#ae390e", "#0b6e4f", "#1c5f9e", "#6b3fa0", "#8a5a00", "#8a1c3b", "#2f5d50", "#4a4a4a"];
 function paintColors() {
   const box = $("pcolors"); if (!box) return;
   box.textContent = "";
@@ -1432,14 +1435,23 @@ function paintColors() {
   const prev = $("ppreview");
   if (prev) { prev.textContent = ""; prev.append("Your name will look like this: "); prev.append(ownerPill($("hello").textContent || "you", profileColor || profileAuto, "")); }
 }
+// The Access line names the real role. It used to be a yes/no on "Respo", which left an Admin and an
+// Accompo reading "J.K." even though their access was right.
+const ROLE_ACCESS = {
+  admin: "Access: Admin, so you can order, fulfil, run the store and approve accounts.",
+  accompo: "Access: Accompo, so you can order, fulfil and run the store.",
+  respo: "Access: Respo, so you can order and fulfil.",
+  jk: "Access: J.K., so you can order what you need."
+};
 function paintState(r) {
   const st = String(r.respoState || "").toLowerCase();
-  const respo = r.role === "respo";
-  $("pstate").textContent = respo ? "Access: Respo, so you can order and fulfil."
-    : st === "requested" || st === "pending" ? "Access: J.K. Your request to be a Respo is waiting for approval."
-    : st === "removed" ? "Access: J.K. A previous Respo request was removed."
-    : "Access: J.K.";
-  $("prequest").hidden = respo || st === "requested" || st === "pending";
+  const role = String(r.role || "jk").toLowerCase();
+  let text = ROLE_ACCESS[role] || ROLE_ACCESS.jk;
+  if (role === "jk" && (st === "requested" || st === "pending")) text = "Access: J.K. Your request to be a Respo is waiting for approval.";
+  else if (role === "jk" && st === "removed") text = "Access: J.K. A previous Respo request was removed.";
+  $("pstate").textContent = text;
+  // Only someone who does not already work orders is offered the Respo request.
+  $("prequest").hidden = role !== "jk" || st === "requested" || st === "pending";
 }
 async function openProfile() {
   $("ppanel").style.display = "flex";
@@ -1447,14 +1459,20 @@ async function openProfile() {
   $("pphone").value = ""; $("pfile").value = ""; profilePhoto = "";
   profileColor = ""; profilePalette = []; profileAuto = ""; colourTouched = false; paintColors();
   $("pstate").textContent = "Loading…";
+  if ($("pbuild")) $("pbuild").textContent = appBuild ? "App build " + appBuild : "";
   paintAvatar();
   try {
     const r = await api({action:"profile", token:getToken()});
     if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
     if (!r.ok) { $("pmsg").textContent = r.error || "Could not load your profile."; $("pmsg").className = "msg err"; return; }
     $("pphone").value = r.phone || "";
-    profileColor = r.labelColor || ""; profilePalette = r.labelColors || []; profileAuto = r.autoColor || "";
+    const sent = Array.isArray(r.labelColors) && r.labelColors.length ? r.labelColors : null;
+    profileColor = r.labelColor || ""; profilePalette = sent || PALETTE_.slice(); profileAuto = r.autoColor || "";
     colourTouched = false; paintColors();
+    const note = $("pcolornote");
+    if (note) note.textContent = sent
+      ? "The colour of your name on an order you are working on. It is saved with your account, so it follows you to any device."
+      : "The store's Apps Script is an older build than this page, so a colour picked here is not kept yet. Deploy the new Code.gs, then reload.";
     paintState(r);
     if (r.hasPhoto) { const p = await api({action:"photo", token:getToken()}); if (p.ok && p.dataUrl) { avatarData = p.dataUrl; paintAvatar(); } }
   } catch (e) { $("pmsg").textContent = "Could not load your profile."; $("pmsg").className = "msg err"; }
