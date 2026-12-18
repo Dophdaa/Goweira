@@ -120,6 +120,10 @@ input[type=text],input[type=password],input[type=email],textarea{width:100%;padd
 .ftabs button.on .fcount{background:rgba(255,255,255,.25)}
 .srow .photofile{width:150px;font-size:.75rem}
 .srow .thumb{background:var(--line)}
+.srow.hiddenrow{opacity:.6}
+.srow.hiderow{border-bottom:0;padding:2px 0 8px}
+.srow.hiderow label{display:flex;align-items:center;gap:6px;margin:0;font-weight:500;font-size:.8rem;color:var(--muted)}
+.srow.hiderow input{width:auto}
 .retbox{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;font-size:.85rem}
 .retbox b{display:block;margin-bottom:4px}
 .lrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -333,6 +337,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     </div>
     <div id="mAccess" hidden><div id="accessList">Loading…</div></div>
     <div class="msg" id="mmsg" role="status"></div>
+    <p class="next-hint" id="mbuild"></p>
     <button class="close" id="mclose">Close</button>
   </div>
 </div>
@@ -434,12 +439,16 @@ function buildMarket() {
   });
 
   ITEMS.forEach(it => {
+    // A variant removed from the store is simply not offered; an item with nothing left to show has no
+    // card at all.
+    const shown = it.shown || it.variants;
+    if (!shown.length) return;
     const units = it.units && it.units.length ? it.units : ["each"];
     const reusable = it.type === "reusable";
-    const colours = [...new Set(it.variants.map(v => v.colour).filter(Boolean))];
-    const materials = [...new Set(it.variants.map(v => v.material).filter(Boolean))];
-    const known = it.variants.some(v => Number.isFinite(v.stock));
-    const total = it.variants.reduce((n, v) => n + (Number.isFinite(v.stock) ? v.stock : 0), 0);
+    const colours = [...new Set(shown.map(v => v.colour).filter(Boolean))];
+    const materials = [...new Set(shown.map(v => v.material).filter(Boolean))];
+    const known = shown.some(v => Number.isFinite(v.stock));
+    const total = shown.reduce((n, v) => n + (Number.isFinite(v.stock) ? v.stock : 0), 0);
 
     const card = document.createElement("div"); card.className = "prod";
     card.tabIndex = 0; card.setAttribute("role", "button"); card.setAttribute("aria-label", "Choose " + it.name);
@@ -468,7 +477,7 @@ function buildMarket() {
 
     function redraw() {
       const lines = [];
-      it.variants.forEach(v => units.forEach(u => {
+      shown.forEach(v => units.forEach(u => {
         const n = qty[key(it.name, v.colour, v.material, u)] || 0;
         if (n > 0) {
           const vname = [v.colour, v.material].filter(Boolean).join("/");
@@ -572,10 +581,11 @@ function groupRows(rows) {
       byName.set(k, g); out.push(g);
     }
     const n = (r.stock === null || r.stock === undefined || r.stock === "") ? Infinity : Number(r.stock);
-    const variant = {colour: String(r.colour || ""), material: String(r.material || ""), stock: Number.isFinite(n) ? n : Infinity};
+    const variant = {colour: String(r.colour || ""), material: String(r.material || ""), stock: Number.isFinite(n) ? n : Infinity, hidden: Boolean(r.hidden)};
     g.variants.push(variant);
     if (r.hasPhoto && !g.photoVariant) g.photoVariant = variant;
   });
+  out.forEach(g => { g.shown = g.variants.filter(v => !v.hidden); });
   return out;
 }
 function useCatalog(rows) { ITEMS = groupRows(rows); }
@@ -594,7 +604,7 @@ async function loadItemPhoto(it) {
     return src;
   } catch (e) { return ""; }
 }
-let loadRevision = 0;
+let loadRevision = 0, appBuild = "";
 $("refreshStock").onclick = () => loadStock();
 async function loadStock() {
   const revision = ++loadRevision;
@@ -609,6 +619,7 @@ async function loadStock() {
     const j = await response.json();
     if (revision !== loadRevision) return;
     if (j && j.theme) applyTheme(j.theme);
+    if (j && j.build) appBuild = String(j.build);
     const list = j && Array.isArray(j.items) ? j.items : fromStockMap(j);
     if (!list) throw Error("Unexpected inventory response");
     stockConfirmed = true;
@@ -717,11 +728,12 @@ function closeItem() {
 }
 function openItem(it, preset) {
   const units = it.units && it.units.length ? it.units : ["each"];
-  const pick = preset && it.variants.some(v => v.colour === preset.colour && v.material === preset.material) ? preset : null;
+  const shown = it.shown && it.shown.length ? it.shown : it.variants;
+  const pick = preset && shown.some(v => v.colour === preset.colour && v.material === preset.material) ? preset : null;
   const ctx = {
     it, units,
-    colour: pick ? pick.colour : it.variants[0].colour,
-    material: pick ? pick.material : it.variants[0].material,
+    colour: pick ? pick.colour : shown[0].colour,
+    material: pick ? pick.material : shown[0].material,
     unit: pick && units.includes(pick.unit) ? pick.unit : units[0]
   };
   itemCtx = ctx;
@@ -730,8 +742,8 @@ function openItem(it, preset) {
   $("ititle").textContent = it.name;
   $("isub").textContent = it.cat + (it.type === "reusable" ? " · reusable, so it comes off the count when issued and back when it is returned" : "");
   const box = $("iopts"); box.textContent = "";
-  const colours = [...new Set(it.variants.map(v => v.colour).filter(Boolean))];
-  const materials = [...new Set(it.variants.map(v => v.material).filter(Boolean))];
+  const colours = [...new Set(shown.map(v => v.colour).filter(Boolean))];
+  const materials = [...new Set(shown.map(v => v.material).filter(Boolean))];
   const select = (label, values, get, put) => {
     if (values.length < 2) return;
     const wrap = document.createElement("label"); wrap.className = "pick"; wrap.style.margin = "10px 0 0";
@@ -755,7 +767,7 @@ function openItem(it, preset) {
     box.append(wrap);
   }
 
-  const variant = () => it.variants.find(v => v.colour === ctx.colour && v.material === ctx.material) || it.variants[0];
+  const variant = () => shown.find(v => v.colour === ctx.colour && v.material === ctx.material) || shown[0];
   const size = u => (it.sizes && it.sizes[u]) || 1;
   function note() {
     const v = variant(), stock = v && Number.isFinite(v.stock) ? v.stock : Infinity;
@@ -924,7 +936,7 @@ function enterApp() {
   $("acctbar").style.display = "block";
   $("hello").textContent = acctName();
   $("viewSwitch").hidden = !canFulfil();
-  $("manageBtn").hidden = !canManage();
+  $("manageBtn").hidden = !canStock();
   setView(canFulfil() ? (localStorage.getItem("mej_view") || "order") : "order", false);
   paintAvatar();
   loadAvatar();
@@ -1068,6 +1080,7 @@ async function openHistory(pick = "") {
     if (res.role) {
       store.set("mej_role", res.role);
       $("viewSwitch").hidden = !canFulfil();
+      $("manageBtn").hidden = !canStock();
       if (!canFulfil() && view === "fulfil") setView("order", false);
     }
     if (!res.ok || !Array.isArray(res.orders)) {$("hlist").textContent="Could not load your orders.";return;}
@@ -1107,8 +1120,13 @@ async function openHistory(pick = "") {
 // jk orders, respo works orders, accompo manages stock and items, admin does both plus access and
 // any order's status. The server checks every one of these again on every call.
 const role = () => store.get("mej_role") || "jk";
-const canFulfil = () => role() === "respo" || role() === "admin";
+// A Respo works the orders they took and may correct a stock level. An Accompo does the same on any
+// order, and also adds and removes items, sets photos and reads the reports. An Admin does everything,
+// including the look of the site and approving accounts.
+const canFulfil = () => role() === "respo" || role() === "accompo" || role() === "admin";
+const canStock = () => canFulfil();
 const canManage = () => role() === "accompo" || role() === "admin";
+const canOversee = () => role() === "accompo" || role() === "admin";
 const canAdmin = () => role() === "admin";
 let view = "order";
 let avatarData = "";
@@ -1330,7 +1348,7 @@ function fulfilCard(o) {
     done.onclick = () => fulfilAct("done", o.id, null, done);
     actions.append(done);
   }
-  if (canAdmin()) {
+  if (canOversee()) {
     const sel = document.createElement("select");
     ["Requested", "Working on it", "Ready", "Done", "Cancelled"].forEach(v => { const op = document.createElement("option"); op.value = v; op.textContent = v; sel.append(op); });
     if (o.statusKey === "returning") { const op = document.createElement("option"); op.value = o.status; op.textContent = o.status; op.disabled = true; sel.append(op); }
@@ -1441,11 +1459,17 @@ function mShow(name) {
 async function openManage() {
   $("mpanel").style.display = "flex";
   $("mmsg").textContent = ""; $("mmsg").className = "msg";
+  // Each tab follows the role: a Respo gets Stock only, an Accompo adds Reports and New item, and Look
+  // and Access belong to an Admin.
+  $("mtabReports").hidden = !canManage();
+  $("mtabAdd").hidden = !canManage();
+  $("mtabLook").hidden = !canAdmin();
   $("mtabAccess").hidden = !canAdmin();
-  mShow("reports");
-  loadReports(reportRange);
+  if (canManage()) { mShow("reports"); loadReports(reportRange); }
+  else { mShow("stock"); }
   renderStockList();
   if (canAdmin()) loadPending();
+  $("mbuild").textContent = appBuild ? "App build " + appBuild : "App build unknown: reload the page to read it.";
 }
 $("manageBtn").onclick = () => { $("acctMenu").hidden = true; openManage(); };
 $("mclose").onclick = () => { $("mpanel").style.display = "none"; $("acctBtn").focus(); };
@@ -1519,13 +1543,24 @@ async function loadLook() {
     });
   } catch (e) { box.textContent = "Could not load the look of the site."; }
 }
+// Removing an item hides its row: it leaves the store and the ordering page, but the row stays in the
+// sheet so past orders, prices, reports and photos keep working. Nothing is deleted.
+let showHidden = false;
 function renderStockList() {
   const box = $("stockList"); box.textContent = "";
   if (!ITEMS.length) { box.textContent = "The catalog is still loading."; return; }
+  const bar = document.createElement("div"); bar.className = "srow hiderow";
+  const label = document.createElement("label"); label.htmlFor = "showHidden";
+  label.textContent = "Show items removed from the store";
+  const toggle = document.createElement("input"); toggle.type = "checkbox"; toggle.id = "showHidden"; toggle.checked = showHidden;
+  toggle.onchange = () => { showHidden = toggle.checked; renderStockList(); };
+  label.prepend(toggle); bar.append(label); box.append(bar);
   ITEMS.forEach(it => it.variants.forEach(v => {
-    const row = document.createElement("div"); row.className = "srow";
+    if (v.hidden && !showHidden) return;
+    const row = document.createElement("div"); row.className = "srow" + (v.hidden ? " hiddenrow" : "");
     const name = document.createElement("span");
     name.textContent = it.name + ([v.colour, v.material].filter(Boolean).length ? " · " + [v.colour, v.material].filter(Boolean).join(", ") : "");
+    if (v.hidden) { const tag = document.createElement("span"); tag.className = "rtag"; tag.textContent = "Removed"; name.append(tag); }
     const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.step = "any";
     input.value = String(Number.isFinite(v.stock) ? v.stock : 0);
     input.setAttribute("aria-label", "Stock of " + name.textContent);
@@ -1539,7 +1574,7 @@ function renderStockList() {
       if (r.ok) { await loadStock(); renderStockList(); }
     };
     row.append(name, input, save);
-    if (v === it.variants[0]) {
+    if (v === it.variants[0] && canManage()) {
       const thumb = document.createElement("img"); thumb.className = "thumb"; thumb.alt = "";
       if (it.img) thumb.src = it.img;
       else if (it.hasPhoto) loadItemPhoto(it).then(src => { if (src) thumb.src = src; });
@@ -1573,6 +1608,20 @@ function renderStockList() {
       };
       row.append(file, photo, psave);
     }
+    if (!canManage()) { box.append(row); return; }
+    const hide = document.createElement("button"); hide.className = "linkbtn";
+    hide.textContent = v.hidden ? "Put back in the store" : "Remove from the store";
+    hide.onclick = async () => {
+      hide.disabled = true;
+      const r = await api({action: "hideItem", token: getToken(), item: it.name, colour: v.colour, material: v.material, hidden: !v.hidden});
+      $("mmsg").textContent = r.ok
+        ? (v.hidden ? "Put " + it.name + " back in the store." : it.name + " is removed from the store. Its row stays on the sheet.")
+        : (r.error || "Could not do that.");
+      $("mmsg").className = "msg " + (r.ok ? "ok" : "err");
+      hide.disabled = false;
+      if (r.ok) { await loadStock(); renderStockList(); }
+    };
+    row.append(hide);
     box.append(row);
   }));
 }
