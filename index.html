@@ -559,7 +559,7 @@ $("aGo").onclick = async () => {
   for (const id of ["aGo","tabLogin","tabReg"]) $(id).disabled=true;
   aMsg("Please wait…");
   try {
-    if (action === "register" && password.length < 12) { aMsg("Use at least 12 characters for your password.", "err"); return; }
+    if (action === "register" && password.length < 6 ) { aMsg("Use at least 6 characters for your password.", "err"); return; }
     const res = await api({action, name, password});
     if (!res.ok) { aMsg(res.error || "Something went wrong.", "err"); }
     else if (action === "register" && res.pending === true) {
