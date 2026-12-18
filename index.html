@@ -107,6 +107,11 @@ input[type=text],input[type=password],input[type=email],textarea{width:100%;padd
 .line .lineeq{font-size:.75rem;color:var(--muted);white-space:nowrap}
 .factions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .factions select{flex:1;min-width:120px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+.ownerpill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.72rem;font-weight:700;background:#4a4a4a;color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ownerpill.none{background:var(--bg);border:1px dashed var(--line);color:var(--muted);font-weight:600}
+.pcolors{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+.pcolors button{width:36px;height:36px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 2px #fff;cursor:pointer;font-size:.62rem;font-weight:700;color:#fff}
+.pcolors button[aria-pressed="true"]{border-color:#1a1a1a;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #1a1a1a}
 .chipstat{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
 .chipstat.working{background:#fff3d6;border-color:#e6c976;color:#7a5c00}
 .chipstat.ready{background:#e3f4e3;border-color:#9fd39f;color:#1f6b1f}
@@ -136,7 +141,8 @@ input[type=text],input[type=password],input[type=email],textarea{width:100%;padd
 .srow .thumb{width:28px;height:28px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
 header .logo{height:38px;width:auto;border-radius:8px;display:block;margin-bottom:6px}
 header .logomark{font-size:1.2rem}
-.fhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fhead{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.fhead h3{flex:1 0 100%}
 .pickuprow{display:flex;gap:8px}
 .pickuprow input{flex:1;min-width:0}
 .srow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.85rem}
@@ -289,6 +295,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <label for="pphone">Phone</label>
     <input type="tel" id="pphone" placeholder="+20 100 000 0000" autocomplete="tel">
     <p class="next-hint">A respo can call this number about an order. Your email is used for order updates.</p>
+    <label id="pcolortitle">Your label colour</label>
+    <div class="pcolors" id="pcolors" role="group" aria-labelledby="pcolortitle"></div>
+    <p class="next-hint">The colour of your name on an order you are working on. It is saved with your account, so it follows you to any device.</p>
+    <p class="next-hint" id="ppreview"></p>
     <div class="msg" id="pmsg" role="status"></div>
     <button class="send" id="psave">Save profile</button>
     <button class="close" id="pclose">Close</button>
@@ -1189,12 +1199,13 @@ async function loadFulfil() {
       return;
     }
     fulfilOrders = res.orders;
+    fulfilRespos = Array.isArray(res.respos) ? res.respos : [];
     paintFulfil();
   } catch (e) { $("flist").textContent = "Could not load orders."; }
 }
 // The fulfil list is split into the four states a Respo works in, so nothing has to be hunted for in one
 // long list. Ready orders stay under In progress until they are handed over.
-let fulfilOrders = [], fulfilTab = "new";
+let fulfilOrders = [], fulfilRespos = [], fulfilTab = "new";
 const fulfilBucket = key => key === "requested" ? "new"
   : key === "working" || key === "ready" ? "working"
   : key === "returning" ? "returning" : "done";
@@ -1222,6 +1233,23 @@ function paintFulfil() {
 Array.from($("ftabs").querySelectorAll("button")).forEach(b => {
   b.onclick = () => { fulfilTab = b.dataset.tab; paintFulfil(); };
 });
+// White text on a dark shade, near-black on a light one, so any colour in the palette stays readable.
+function readableOn(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(hex || ""));
+  if (!m) return "#fff";
+  const n = parseInt(m[1], 16);
+  const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum > 0.6 ? "#1a1a1a" : "#fff";
+}
+function ownerPill(who, colour, since) {
+  const p = document.createElement("span");
+  if (!who) { p.className = "ownerpill none"; p.textContent = "Respo: nobody yet"; return p; }
+  const bg = colour || "#4a4a4a";
+  p.className = "ownerpill"; p.style.background = bg; p.style.color = readableOn(bg);
+  p.textContent = "Respo: " + who;
+  if (since) p.title = "Working on it since " + since;
+  return p;
+}
 function statusChip(key, label) {
   const s = document.createElement("span");
   s.className = "chipstat " + (key || "requested");
@@ -1247,6 +1275,8 @@ async function fulfilAct(action, orderId, extra, btn) {
       $("fmsg").textContent = c.sent ? "Saved. The volunteer was emailed at " + c.to + "."
         : c.to ? "Saved. The email to " + c.to + " is ready and not sent, because sending is off."
         : "Saved. The volunteer has no email on file.";
+    } else if (action === "reassign") {
+      $("fmsg").textContent = res.respo ? "Saved. " + res.respo + " is working on this order now." : "Saved. The order is back in the queue for any Respo to take.";
     } else if (res.short && res.short.length) {
       $("fmsg").textContent = "Saved. Still to buy: " + res.short.map(x => fmt(x.need) + " " + x.item).join(", ") + ".";
     } else {
@@ -1264,15 +1294,15 @@ function fulfilCard(o) {
   const card = document.createElement("div"); card.className = "forder";
   const head = document.createElement("div"); head.className = "fhead";
   const h = document.createElement("h3"); h.textContent = o.name || "Volunteer";
-  head.append(h, statusChip(o.statusKey, o.status));
+  head.append(h, statusChip(o.statusKey, o.status), ownerPill(o.respo, o.respoColor, o.started));
   card.append(head);
   const when = document.createElement("div"); when.className = "who";
   when.textContent = (o.useDate ? "Needed " + prettyDay(o.useDate) : "No use date") + (o.pickup ? " · pickup " + o.pickup : "");
   card.append(when);
   if (o.purpose) { const p = document.createElement("div"); p.className = "who"; p.textContent = "For: " + o.purpose; card.append(p); }
-  const owner = document.createElement("div"); owner.className = "who";
-  owner.textContent = o.respo ? "Working on it: " + o.respo + (o.started ? ", since " + o.started : "") : "Nobody has taken this yet";
-  card.append(owner);
+  // An order belongs to whoever took it: the pill in the header says who, and the buttons are not offered.
+  // If an attempt still reaches the server, its refusal names the owner and what to do.
+  const locked = o.canWork === false;
   if (o.phone) {
     const tel = document.createElement("a"); tel.className = "who"; tel.href = "tel:" + o.phone.replace(/[^+\d]/g, "");
     tel.textContent = "Phone: " + o.phone; card.append(tel);
@@ -1293,7 +1323,7 @@ function fulfilCard(o) {
       const got = document.createElement("div"); got.textContent = "bought " + fmt(rec.bought || 0);
       const paid = document.createElement("div"); paid.textContent = "paid " + money(rec.price);
       row.append(got, paid);
-    } else if (o.statusKey === "working") {
+    } else if (o.statusKey === "working" && !locked) {
       const q = document.createElement("input"); q.type = "number"; q.min = "0"; q.step = "any"; q.value = String(round3(l.toBuy)); q.setAttribute("aria-label", "Amount bought of " + l.item);
       const pr = document.createElement("input"); pr.type = "number"; pr.min = "0"; pr.step = "0.01"; pr.placeholder = "0"; pr.setAttribute("aria-label", "Price paid for " + l.item);
       const qWrap = document.createElement("label"), qCap = document.createElement("small");
@@ -1328,12 +1358,12 @@ function fulfilCard(o) {
     check.onclick = () => fulfilAct("confirmReturn", o.id, null, check);
     actions.append(check);
   }
-  if (o.statusKey === "requested") {
+  if (o.statusKey === "requested" && !locked) {
     const start = document.createElement("button"); start.className = "send"; start.textContent = "Start working on it";
     start.onclick = () => fulfilAct("claim", o.id, null, start);
     actions.append(start);
   }
-  if (o.statusKey === "working") {
+  if (o.statusKey === "working" && !locked) {
     if (!o.fulfilled) {
       const save = document.createElement("button"); save.className = "send"; save.textContent = "Save what I bought";
       save.onclick = async () => {
@@ -1347,12 +1377,13 @@ function fulfilCard(o) {
     ready.onclick = () => fulfilAct("ready", o.id, null, ready);
     actions.append(ready);
   }
-  if (o.statusKey === "ready") {
+  if (o.statusKey === "ready" && !locked) {
     const done = document.createElement("button"); done.className = "send"; done.textContent = "Handed over, close it";
     done.onclick = () => fulfilAct("done", o.id, null, done);
     actions.append(done);
   }
-  if (canOversee()) {
+  // A status control is no use on an order someone else is working on: the server refuses it.
+  if (canOversee() && !locked) {
     const sel = document.createElement("select");
     ["Requested", "Working on it", "Ready", "Done", "Cancelled"].forEach(v => { const op = document.createElement("option"); op.value = v; op.textContent = v; sel.append(op); });
     if (o.statusKey === "returning") { const op = document.createElement("option"); op.value = o.status; op.textContent = o.status; op.disabled = true; sel.append(op); }
@@ -1361,12 +1392,46 @@ function fulfilCard(o) {
     set.onclick = () => fulfilAct("adminStatus", o.id, { status: sel.value }, set);
     actions.append(sel, set);
   }
+  if (canAdmin()) {
+    const who = document.createElement("select");
+    const back = document.createElement("option"); back.value = ""; back.textContent = "Back to the queue";
+    who.append(back);
+    const names = fulfilRespos.slice();
+    if (o.respo && !names.some(n => n.toLowerCase() === o.respo.toLowerCase())) names.unshift(o.respo);
+    names.forEach(n => { const op = document.createElement("option"); op.value = n; op.textContent = n; who.append(op); });
+    who.value = o.respo || "";
+    who.setAttribute("aria-label", "Who works this order");
+    const hand = document.createElement("button"); hand.className = "linkbtn"; hand.textContent = "Give it to";
+    hand.onclick = () => fulfilAct("reassign", o.id, { respo: who.value }, hand);
+    actions.append(who, hand);
+  }
   if (actions.children.length) card.append(actions);
   return card;
 }
 
 // ---- Profile ------------------------------------------------------------------------------
-let profilePhoto = "";
+let profilePhoto = "", profileColor = "", profilePalette = [], profileAuto = "", colourTouched = false;
+function paintColors() {
+  const box = $("pcolors"); if (!box) return;
+  box.textContent = "";
+  const auto = document.createElement("button");
+  auto.type = "button"; auto.textContent = "Auto"; auto.title = "Automatic colour from your name";
+  auto.style.background = profileAuto || "#4a4a4a"; auto.style.color = readableOn(profileAuto || "#4a4a4a");
+  auto.setAttribute("aria-pressed", profileColor ? "false" : "true");
+  auto.onclick = () => { profileColor = ""; colourTouched = true; paintColors(); };
+  box.append(auto);
+  profilePalette.forEach(c => {
+    const b = document.createElement("button");
+    b.type = "button"; b.style.background = c; b.style.color = readableOn(c);
+    b.textContent = c === profileColor ? "\u2713" : "";
+    b.title = c; b.setAttribute("aria-label", "Label colour " + c);
+    b.setAttribute("aria-pressed", c === profileColor ? "true" : "false");
+    b.onclick = () => { profileColor = c; colourTouched = true; paintColors(); };
+    box.append(b);
+  });
+  const prev = $("ppreview");
+  if (prev) { prev.textContent = ""; prev.append("Your name will look like this: "); prev.append(ownerPill($("hello").textContent || "you", profileColor || profileAuto, "")); }
+}
 function paintState(r) {
   const st = String(r.respoState || "").toLowerCase();
   const respo = r.role === "respo";
@@ -1380,6 +1445,7 @@ async function openProfile() {
   $("ppanel").style.display = "flex";
   $("pmsg").textContent = ""; $("pmsg").className = "msg";
   $("pphone").value = ""; $("pfile").value = ""; profilePhoto = "";
+  profileColor = ""; profilePalette = []; profileAuto = ""; colourTouched = false; paintColors();
   $("pstate").textContent = "Loading…";
   paintAvatar();
   try {
@@ -1387,6 +1453,8 @@ async function openProfile() {
     if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
     if (!r.ok) { $("pmsg").textContent = r.error || "Could not load your profile."; $("pmsg").className = "msg err"; return; }
     $("pphone").value = r.phone || "";
+    profileColor = r.labelColor || ""; profilePalette = r.labelColors || []; profileAuto = r.autoColor || "";
+    colourTouched = false; paintColors();
     paintState(r);
     if (r.hasPhoto) { const p = await api({action:"photo", token:getToken()}); if (p.ok && p.dataUrl) { avatarData = p.dataUrl; paintAvatar(); } }
   } catch (e) { $("pmsg").textContent = "Could not load your profile."; $("pmsg").className = "msg err"; }
@@ -1444,10 +1512,12 @@ $("psave").onclick = async () => {
   try {
     const body = {action:"saveProfile", token:getToken(), phone:$("pphone").value.trim()};
     if (profilePhoto) body.photo = profilePhoto;
+    // Only sent once a colour was picked, so a sheet without the column is not given one for nothing.
+    if (colourTouched) body.labelColor = profileColor;
     const r = await api(body);
     if (r.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
     if (!r.ok) { $("pmsg").textContent = r.error || "Could not save."; $("pmsg").className = "msg err"; return; }
-    profilePhoto = "";
+    profilePhoto = ""; colourTouched = false;
     $("pmsg").textContent = "Saved."; $("pmsg").className = "msg ok";
   } catch (e) { $("pmsg").textContent = "Could not save. Try again."; $("pmsg").className = "msg err"; }
   finally { $("psave").disabled = false; }
