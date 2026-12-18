@@ -187,7 +187,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <p>Ask for an item that isn't on the market yet. An admin will review it.</p>
     <div class="reqrow">
       <input type="text" id="reqName" maxlength="120" placeholder="Item name">
-      <input type="number" id="reqQty" min="1" value="1" aria-label="Quantity">
+      <input type="number" id="reqQty" min="0.001" step="any" value="1" aria-label="Quantity">
       <button class="addreq" id="reqAdd">Add</button>
     </div>
     <div id="reqList"></div>
@@ -212,7 +212,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     <label for="iqty">How many?</label>
     <div class="stepper">
       <button type="button" id="iminus" aria-label="One fewer">−</button>
-      <input type="number" id="iqty" min="0" step="1" inputmode="numeric" aria-label="Quantity">
+      <input type="number" id="iqty" min="0" step="any" inputmode="decimal" aria-label="Quantity">
       <button type="button" id="iplus" aria-label="One more">+</button>
     </div>
     <div class="msg" id="imsg" role="status"></div>
@@ -264,23 +264,26 @@ const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtchGpiwC1jFevCcCC0
 /* ============ 2) YOUR MATERIALS ============
    name  = what volunteers see
    units = (optional) ways to order it, e.g. ["single","pack"]. Leave out if there is only one way.
-   sizes = (optional) how many single pieces are in each pack, e.g. {pack:500}. Used to subtract the right
-           amount from the Inventory tab. Stock is always counted in single pieces.
+           The Inventory tab now decides this with its Unit and Pack size columns; this is the fallback
+           used while those cells are blank.
+   sizes = (optional) how many units are in each pack, e.g. {pack:500}. Used to subtract the right
+           amount from the Inventory tab. Stock is always counted in the row unit.
+   unit  = (optional) what one piece is called, e.g. "sheet", so the panel can say "single (1 sheet)".
    cat   = category button it appears under
    img   = photo file inside the "images" folder (jpg or png)
    emoji = shown if the photo is missing                  */
 let ITEMS = [
-  {name:"Paper (A4)", units:["sheet","pack"], sizes:{pack:500}, cat:"Paper & Cardboard", img:"images/paper.jpg", emoji:"📄"},
-  {name:"Colored paper", units:["sheet","pack"], sizes:{pack:100}, cat:"Paper & Cardboard", img:"images/colored-paper.jpg", emoji:"🟧"},
+  {name:"Paper (A4)", units:["sheet","pack"], sizes:{pack:500}, unit:"sheet", cat:"Paper & Cardboard", img:"images/paper.jpg", emoji:"📄"},
+  {name:"Colored paper", units:["sheet","pack"], sizes:{pack:100}, unit:"sheet", cat:"Paper & Cardboard", img:"images/colored-paper.jpg", emoji:"🟧"},
   {name:"Colored cardboard", cat:"Paper & Cardboard", img:"images/cardboard.jpg", emoji:"📦"},
   {name:"Notebooks", cat:"Paper & Cardboard", img:"images/notebooks.jpg", emoji:"📓"},
   {name:"Glue guns", cat:"Glue & Tape", img:"images/glue-gun.jpg", emoji:"🔫", type:"reusable"},
-  {name:"Glue sticks (for glue guns)", units:["single","pack"], sizes:{pack:10}, cat:"Glue & Tape", img:"images/glue-sticks.jpg", emoji:"🕯️"},
+  {name:"Glue sticks (for glue guns)", units:["single","pack"], sizes:{pack:10}, unit:"stick", cat:"Glue & Tape", img:"images/glue-sticks.jpg", emoji:"🕯️"},
   {name:"Liquid glue", cat:"Glue & Tape", img:"images/liquid-glue.jpg", emoji:"🧴"},
   {name:"Duct tape", cat:"Glue & Tape", img:"images/duct-tape.jpg", emoji:"🩹"},
   {name:"Scotch tape", cat:"Glue & Tape", img:"images/scotch-tape.jpg", emoji:"📎"},
-  {name:"Markers", units:["single","pack"], sizes:{pack:12}, cat:"Drawing & Writing", img:"images/markers.jpg", emoji:"🖍️"},
-  {name:"Pencils", units:["single","pack"], sizes:{pack:12}, cat:"Drawing & Writing", img:"images/pencils.jpg", emoji:"✏️", type:"reusable"},
+  {name:"Markers", units:["single","pack"], sizes:{pack:12}, unit:"marker", cat:"Drawing & Writing", img:"images/markers.jpg", emoji:"🖍️"},
+  {name:"Pencils", units:["single","pack"], sizes:{pack:12}, unit:"pencil", cat:"Drawing & Writing", img:"images/pencils.jpg", emoji:"✏️", type:"reusable"},
   {name:"Erasers", cat:"Drawing & Writing", img:"images/erasers.jpg", emoji:"🧽"},
   {name:"Paint", cat:"Drawing & Writing", img:"images/paint.jpg", emoji:"🎨"},
   {name:"Scissors", cat:"Tools", img:"images/scissors.jpg", emoji:"✂️", type:"reusable"},
@@ -364,12 +367,14 @@ function buildMarket() {
       const lines = [];
       it.variants.forEach(v => units.forEach(u => {
         const n = qty[key(it.name, v.colour, v.material, u)] || 0;
-        if (n > 0) lines.push(n + " " + ([v.colour, v.material].filter(Boolean).join("/") || "standard") + (u === "each" ? "" : " " + u));
+        if (n > 0) {
+          lines.push(n + " " + ([v.colour, v.material].filter(Boolean).join("/") || "standard") + " (" + unitShort(it, u) + ")");
+        }
       }));
       inbar.textContent = lines.length ? "In order: " + lines.join(" · ") : "";
       card.classList.toggle("in", lines.length > 0);
       card.classList.toggle("out", known && total <= 0);
-      stk.textContent = known ? total.toLocaleString() + " available" : "Stock unconfirmed";
+      stk.textContent = known ? fmt(total) + " available" : "Stock unconfirmed";
     }
 
     const open = () => openItem(it);
@@ -412,7 +417,8 @@ function renderCustom() {
 }
 $("reqAdd").onclick = () => {
   const name = $("reqName").value.trim();
-  const n = Math.max(1, parseInt($("reqQty").value, 10) || 1);
+  const typed = round3(parseFloat($("reqQty").value));
+  const n = Number.isFinite(typed) && typed > 0 ? typed : 1;
   if (!name) { $("reqName").focus(); return; }
   custom.push({name, n}); invalidateDraft();
   $("reqName").value = ""; $("reqQty").value = 1;
@@ -424,11 +430,11 @@ $("reqNew").onclick = () => {
   $("reqName").focus();
 };
 
-// Live catalog from the Inventory tab: one row per variant, stock counted in single pieces.
+// Live catalog from the Inventory tab: one row per variant, stock counted in the row unit.
 function fromStockMap(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const entries = Object.entries(value);
-  if (!entries.every(([k, v]) => k.trim() && typeof v === "number" && Number.isSafeInteger(v) && v >= 0)) return null;
+  if (!entries.every(([k, v]) => k.trim() && typeof v === "number" && Number.isFinite(v) && v >= 0)) return null;
   return entries.map(([name, stock]) => ({name:name.trim(), stock}));
 }
 function groupRows(rows) {
@@ -441,13 +447,15 @@ function groupRows(rows) {
     let g = byName.get(k);
     if (!g) {
       const img = b.img || "";
+      const rowUnits = Array.isArray(r.units) && r.units.length ? r.units : null;
       g = {
         name, cat: r.cat || b.cat || "Other",
         type: (r.type || b.type) === "reusable" ? "reusable" : "consumable",
         img: img ? (/^(https?:|\/?images\/)/i.test(img) ? img : "images/" + img) : "",
         emoji: b.emoji || "📦",
-        units: b.units && b.units.length ? b.units : undefined,
-        sizes: b.sizes || {},
+        units: rowUnits || (b.units && b.units.length ? b.units : undefined),
+        sizes: rowUnits ? (r.sizes && typeof r.sizes === "object" ? r.sizes : {}) : (b.sizes || {}),
+        unitWord: String((rowUnits ? r.unit : b.unit) || ""),
         variants: []
       };
       byName.set(k, g); out.push(g);
@@ -498,6 +506,41 @@ async function loadStock() {
 })();
 
 // every chosen item+variant+unit as {label, n}
+// Amounts can be fractional (1.5 kg, 2.5 metres), so every result is rounded to three decimals and
+// shown without trailing noise.
+function round3(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return NaN;
+  return Math.round((v + (v >= 0 ? 1e-9 : -1e-9)) * 1000) / 1000;
+}
+function fmt(n) {
+  const v = round3(n);
+  return Number.isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 3 }) : "";
+}
+function plural(word) {
+  const w = String(word || "piece");
+  if (!/^[a-z]+$/i.test(w)) return w;          // kg, m, ml, or anything with digits
+  if (/^[a-z]{1,2}$/i.test(w)) return w;       // g, l, kg
+  if (w.toLowerCase() === "each") return w;
+  if (/(s|x|z|ch|sh)$/i.test(w)) return w + "es";
+  if (/[^aeiou]y$/i.test(w)) return w.slice(0, -1) + "ies";
+  return w + "s";
+}
+function unitSize(it, u) { return (it.sizes && it.sizes[u]) || 1; }
+// "single (1 sheet)" or "pack (500 sheets)"
+function unitName(it, u) {
+  const n = unitSize(it, u), word = it.unitWord || "piece";
+  return u === "pack" ? "pack (" + n + " " + plural(word) + ")" : "single (1 " + word + ")";
+}
+// a short form for the order summary on a card
+function unitShort(it, u) {
+  return u === "pack" ? "pack of " + unitSize(it, u) : plural(it.unitWord || "piece");
+}
+// what the order line adds after the item, e.g. " (sheet)" or " (pack of 500)"
+function unitSuffix(it, u) {
+  if (u === "pack") return " (pack of " + unitSize(it, u) + ")";
+  return it.unitWord ? " (" + it.unitWord + ")" : "";
+}
 function chosen() {
   const out = [];
   Object.keys(qty).forEach(k => {
@@ -508,8 +551,8 @@ function chosen() {
     const it = ITEMS.find(i => i.name === name);
     if (!it) return;
     const variantText = [colour, material].filter(Boolean).join(", ");
-    const label = name + (variantText ? " · " + variantText : "") + (unit === "each" ? "" : " (" + unit + ")");
-    out.push({label, n, item: name, colour, material, unit, base: n * ((it.sizes && it.sizes[unit]) || 1)});
+    const label = name + (variantText ? " · " + variantText : "") + unitSuffix(it, unit);
+    out.push({label, n, item: name, colour, material, unit, base: round3(n * unitSize(it, unit))});
   });
   return out;
 }
@@ -559,7 +602,7 @@ function openItem(it, preset) {
   if (units.length > 1) {
     const wrap = document.createElement("div"); wrap.className = "units"; wrap.style.padding = "10px 0 0";
     units.forEach(u => {
-      const b = document.createElement("button"); b.type = "button"; b.textContent = u;
+      const b = document.createElement("button"); b.type = "button"; b.textContent = unitName(it, u);
       if (u === ctx.unit) b.className = "on";
       b.onclick = () => { ctx.unit = u; [...wrap.children].forEach(x => x.classList.toggle("on", x === b)); sync(); };
       wrap.append(b);
@@ -571,11 +614,13 @@ function openItem(it, preset) {
   const size = u => (it.sizes && it.sizes[u]) || 1;
   function note() {
     const v = variant(), stock = v && Number.isFinite(v.stock) ? v.stock : Infinity;
-    const want = Math.max(0, Math.floor(Number($("iqty").value) || 0)) * size(ctx.unit);
+    const each = size(ctx.unit);
+    const want = round3(Math.max(0, round3(Number($("iqty").value) || 0)) * each);
     $("imsg").className = "msg";
-    if (stock === Infinity) { $("imsg").textContent = ""; return; }
-    const base = stock.toLocaleString() + " in stock";
-    $("imsg").textContent = want > stock ? base + " · the respo will buy the rest" : base;
+    const bits = [];
+    if (each > 1) bits.push(fmt(want) + " " + plural(it.unitWord || "piece") + " in all");
+    if (stock !== Infinity) bits.push(fmt(stock) + " in stock" + (want > stock ? " · the respo will buy the rest" : ""));
+    $("imsg").textContent = bits.join(" · ");
   }
   function sync() {
     const held = qty[key(it.name, ctx.colour, ctx.material, ctx.unit)] || 0;
@@ -586,7 +631,7 @@ function openItem(it, preset) {
   $("iqty").oninput = note;
   $("iadd").onclick = () => {
     const v = variant(), stock = v && Number.isFinite(v.stock) ? v.stock : Infinity;
-    const n = Math.max(0, Math.min(9999, Math.floor(Number($("iqty").value) || 0)));
+    const n = round3(Math.max(0, Math.min(9999, round3(Number($("iqty").value) || 0))));
     qty[key(it.name, ctx.colour, ctx.material, ctx.unit)] = n;
     invalidateDraft();
     closeItem();
@@ -622,7 +667,7 @@ function renderLines() {
     const l = document.createElement("div"); l.className = "line";
     const a = document.createElement("button"); a.type = "button"; a.className = "linebtn"; a.textContent = c.label;
     a.onclick = () => { const it = ITEMS.find(i => i.name === c.item); if (it) openItem(it, c); };
-    const b = document.createElement("strong"); b.textContent = "× " + c.n;
+    const b = document.createElement("strong"); b.textContent = "× " + fmt(c.n);
     const x = document.createElement("button"); x.type = "button"; x.className = "rm"; x.textContent = "×"; x.setAttribute("aria-label", "Remove " + c.label);
     x.onclick = () => { delete qty[key(c.item, c.colour, c.material, c.unit)]; invalidateDraft(); cards.forEach(k => k.redraw()); refresh(); renderLines(); };
     l.append(a, b, x); $("lines").append(l);
@@ -632,7 +677,7 @@ function renderLines() {
     const a = document.createElement("span");
     const tag = document.createElement("span"); tag.className = "newtag"; tag.textContent = "NEW";
     a.append(tag, document.createTextNode(c.name));
-    const b = document.createElement("strong"); b.textContent = "× " + c.n;
+    const b = document.createElement("strong"); b.textContent = "× " + fmt(c.n);
     l.append(a, b); $("lines").append(l);
   });
 }
@@ -780,17 +825,17 @@ function renderReturnForm(order, row) {
   const hasReusable = order.reserved.some(l => l.kind === "reusable");
   const intro=document.createElement("p");
   intro.textContent = hasReusable
-    ? "Enter how many pieces come back into stock. Anything you leave out stays off the count, used up or lost. Whole pieces only, not packs. One report per order."
-    : "Enter unused individual pieces, not packs. Submit one report for this order.";
+    ? "Enter how much comes back into stock. Anything you leave out stays off the count, used up or lost. Amounts, not packs. One report per order."
+    : "Enter the unused amount, not packs. Submit one report for this order.";
   wrap.append(intro);
   const inputs=order.reserved.map((line,i)=>{
     const field=document.createElement("div"); field.className="return-row";
     const label=document.createElement("label"), hint=document.createElement("small"), input=document.createElement("input");
     const reusable = line.kind === "reusable";
-    input.id="return-"+order.id+"-"+i; input.type="number"; input.min=0; input.max=line.pieces; input.step=1; input.value="0"; input.required=true;
+    input.id="return-"+order.id+"-"+i; input.type="number"; input.min=0; input.max=line.pieces; input.step="any"; input.value="0"; input.required=true;
     const variantText=[line.colour,line.material].filter(Boolean).join(", ");
     label.htmlFor=input.id; label.textContent=line.item+(variantText ? " · "+variantText : "")+(reusable ? " · came back" : " · returned");
-    hint.textContent=reusable ? line.pieces+" issued, enter how many came back" : line.pieces+" pieces reserved, enter how many are unused";
+    hint.textContent=reusable ? fmt(line.pieces)+" issued, enter how much came back" : fmt(line.pieces)+" reserved, enter how much is unused";
     label.append(hint);
     field.append(label,input); wrap.append(field); return {item:line.item, colour:line.colour || "", material:line.material || "", input};
   });
@@ -930,15 +975,15 @@ function fulfilCard(o) {
     const v = [l.colour, l.material].filter(Boolean).join(", ");
     const b = document.createElement("b"); b.textContent = l.item + (v ? " · " + v : "");
     const small = document.createElement("small");
-    small.textContent = o.fulfilled ? "Asked " + l.pieces : "Asked " + l.pieces + " · in stock " + l.inStock + " · to buy " + l.toBuy;
+    small.textContent = o.fulfilled ? "Asked " + fmt(l.pieces) : "Asked " + fmt(l.pieces) + " · in stock " + fmt(l.inStock) + " · to buy " + fmt(l.toBuy);
     label.append(b, small); row.append(label);
     if (o.fulfilled) {
       const rec = (o.record && o.record.lines || []).find(x => x.item === l.item && (x.colour || "") === (l.colour || "") && (x.material || "") === (l.material || "")) || {};
-      const got = document.createElement("div"); got.textContent = "bought " + (rec.bought || 0);
+      const got = document.createElement("div"); got.textContent = "bought " + fmt(rec.bought || 0);
       const paid = document.createElement("div"); paid.textContent = "paid " + money(rec.price);
       row.append(got, paid);
     } else {
-      const q = document.createElement("input"); q.type = "number"; q.min = "0"; q.step = "1"; q.value = String(l.toBuy); q.setAttribute("aria-label", "Pieces bought of " + l.item);
+      const q = document.createElement("input"); q.type = "number"; q.min = "0"; q.step = "any"; q.value = String(round3(l.toBuy)); q.setAttribute("aria-label", "Amount bought of " + l.item);
       const pr = document.createElement("input"); pr.type = "number"; pr.min = "0"; pr.step = "0.01"; pr.placeholder = "0"; pr.setAttribute("aria-label", "Price paid for " + l.item);
       const qWrap = document.createElement("label"), qCap = document.createElement("small");
       qCap.textContent = "Bought"; qWrap.append(qCap, q);
