@@ -113,6 +113,13 @@ input[type=text],input[type=password],input[type=email],textarea{width:100%;padd
 .chipstat.done{background:#e6e6e6;border-color:#c9c9c9;color:#444}
 .chipstat.cancelled{background:#fbe4e4;border-color:#e6a8a8;color:#8a1f1f}
 .chipstat.returning{background:#e7eefc;border-color:#a9c2ee;color:#1f4b8a}
+.ftabs{display:flex;gap:4px;overflow-x:auto;padding:4px 0 10px}
+.ftabs button{white-space:nowrap;padding:6px 9px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font:inherit;font-size:.78rem}
+.ftabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ftabs .fcount{display:inline-block;min-width:16px;margin-left:3px;padding:0 5px;border-radius:99px;background:rgba(0,0,0,.12);font-size:.74rem}
+.ftabs button.on .fcount{background:rgba(255,255,255,.25)}
+.srow .photofile{width:150px;font-size:.75rem}
+.srow .thumb{background:var(--line)}
 .retbox{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;font-size:.85rem}
 .retbox b{display:block;margin-bottom:4px}
 .lrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -230,6 +237,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
   <div id="fulfilView" hidden>
     <div class="stock-line"><p class="live-status">Orders to fulfil, newest first</p><button type="button" class="linkbtn" id="refreshFulfil">Refresh</button></div>
+    <div class="tabs ftabs" id="ftabs">
+      <button data-tab="new" class="on">New <span class="fcount" id="fcountNew">0</span></button>
+      <button data-tab="working">In progress <span class="fcount" id="fcountWorking">0</span></button>
+      <button data-tab="returning">Pending return <span class="fcount" id="fcountReturning">0</span></button>
+      <button data-tab="done">Done <span class="fcount" id="fcountDone">0</span></button>
+    </div>
     <div id="flist">Loading…</div>
     <div class="msg" id="fmsg" role="status"></div>
   </div>
@@ -449,6 +462,9 @@ function buildMarket() {
     const choose = document.createElement("button"); choose.type = "button"; choose.className = "add"; choose.textContent = "Choose";
     ctl.append(choose);
     card.append(it.img ? img : ph, nm, ct, stk, inbar, ctl);
+    if (!it.img && it.hasPhoto) {
+      loadItemPhoto(it).then(src => { if (src && card.contains(ph)) { img.src = src; img.onerror = () => { if (card.contains(img)) img.replaceWith(ph); }; ph.replaceWith(img); } });
+    }
 
     function redraw() {
       const lines = [];
@@ -535,12 +551,17 @@ function groupRows(rows) {
     let g = byName.get(k);
     if (!g) {
       const sheetPhoto = /^(https:\/\/|images\/)/i.test(String(r.photo || "").trim()) ? String(r.photo).trim() : "";
-      const img = sheetPhoto || b.img || "";
+      // A photo uploaded from Manage wins over the picture the site shipped with; it is fetched through
+      // the site rather than by the browser, so the shipped one must not stand in for it.
+      const uploaded = Boolean(r.hasPhoto) && !sheetPhoto;
+      const img = uploaded ? "" : (sheetPhoto || b.img || "");
       const rowUnits = Array.isArray(r.units) && r.units.length ? r.units : null;
       g = {
         name, cat: r.cat || b.cat || "Other",
         type: (r.type || b.type) === "reusable" ? "reusable" : "consumable",
         photo: sheetPhoto,
+        hasPhoto: Boolean(r.hasPhoto),
+        photoVariant: null,
         img: img ? (/^(https?:|\/?images\/)/i.test(img) ? img : "images/" + img) : "",
         emoji: b.emoji || "📦",
         units: rowUnits || (b.units && b.units.length ? b.units : undefined),
@@ -551,11 +572,28 @@ function groupRows(rows) {
       byName.set(k, g); out.push(g);
     }
     const n = (r.stock === null || r.stock === undefined || r.stock === "") ? Infinity : Number(r.stock);
-    g.variants.push({colour: String(r.colour || ""), material: String(r.material || ""), stock: Number.isFinite(n) ? n : Infinity});
+    const variant = {colour: String(r.colour || ""), material: String(r.material || ""), stock: Number.isFinite(n) ? n : Infinity};
+    g.variants.push(variant);
+    if (r.hasPhoto && !g.photoVariant) g.photoVariant = variant;
   });
   return out;
 }
 function useCatalog(rows) { ITEMS = groupRows(rows); }
+// A picture uploaded from Manage is stored in the store's Drive, which the browser cannot read directly,
+// so it is fetched once through the site and remembered.
+const photoCache = new Map();
+async function loadItemPhoto(it) {
+  if (!it.hasPhoto) return "";
+  const v = it.photoVariant || (it.variants && it.variants[0]) || {colour: "", material: ""};
+  const key = it.name.toLowerCase() + "|" + (v.colour || "") + "|" + (v.material || "");
+  if (photoCache.has(key)) return photoCache.get(key);
+  try {
+    const r = await api({action: "itemPhoto", token: getToken(), item: it.name, colour: v.colour || "", material: v.material || ""});
+    const src = r && r.ok ? (r.dataUrl || r.photo || "") : "";
+    photoCache.set(key, src);
+    return src;
+  } catch (e) { return ""; }
+}
 let loadRevision = 0;
 $("refreshStock").onclick = () => loadStock();
 async function loadStock() {
@@ -1114,7 +1152,7 @@ $("menuProfile").onclick = () => { $("acctMenu").hidden = true; openProfile(); }
 // ---- Fulfil view: only a Respo gets here, and the server checks again on every call.
 const money = v => Number(v || 0).toFixed(2);
 async function loadFulfil() {
-  $("flist").textContent = "Loading…";
+  if (!fulfilOrders.length) $("flist").textContent = "Loading…";
   try {
     const res = await api({action:"respoOrders", token:getToken()});
     if (res.error === "AUTH") { logout("Your session expired. Please log in again."); return; }
@@ -1128,11 +1166,40 @@ async function loadFulfil() {
       }
       return;
     }
-    const list = $("flist"); list.replaceChildren();
-    if (!res.orders.length) { list.textContent = "No orders yet."; return; }
-    res.orders.forEach(o => list.append(fulfilCard(o)));
+    fulfilOrders = res.orders;
+    paintFulfil();
   } catch (e) { $("flist").textContent = "Could not load orders."; }
 }
+// The fulfil list is split into the four states a Respo works in, so nothing has to be hunted for in one
+// long list. Ready orders stay under In progress until they are handed over.
+let fulfilOrders = [], fulfilTab = "new";
+const fulfilBucket = key => key === "requested" ? "new"
+  : key === "working" || key === "ready" ? "working"
+  : key === "returning" ? "returning" : "done";
+function paintFulfil() {
+  const list = $("flist");
+  const counts = { new: 0, working: 0, returning: 0, done: 0 };
+  fulfilOrders.forEach(o => { counts[fulfilBucket(o.statusKey)]++; });
+  $("fcountNew").textContent = String(counts.new);
+  $("fcountWorking").textContent = String(counts.working);
+  $("fcountReturning").textContent = String(counts.returning);
+  $("fcountDone").textContent = String(counts.done);
+  Array.from($("ftabs").querySelectorAll("button")).forEach(b => b.classList.toggle("on", b.dataset.tab === fulfilTab));
+  list.replaceChildren();
+  if (!fulfilOrders.length) { list.textContent = "No orders yet."; return; }
+  const shown = fulfilOrders.filter(o => fulfilBucket(o.statusKey) === fulfilTab);
+  if (!shown.length) {
+    list.textContent = fulfilTab === "new" ? "Nothing new right now."
+      : fulfilTab === "working" ? "Nothing in progress."
+      : fulfilTab === "returning" ? "No returns waiting to be checked in."
+      : "Nothing closed yet.";
+    return;
+  }
+  shown.forEach(o => list.append(fulfilCard(o)));
+}
+Array.from($("ftabs").querySelectorAll("button")).forEach(b => {
+  b.onclick = () => { fulfilTab = b.dataset.tab; paintFulfil(); };
+});
 function statusChip(key, label) {
   const s = document.createElement("span");
   s.className = "chipstat " + (key || "requested");
@@ -1165,6 +1232,7 @@ async function fulfilAct(action, orderId, extra, btn) {
         : action === "purchase" ? "Saved." : action === "ready" ? "Marked ready for pickup."
         : action === "done" ? "Order closed." : "Saved.";
     }
+    if (res.notice && !res.notice.sent && res.notice.to) $("fmsg").textContent += " The email is ready and not sent.";
     $("fmsg").className = "msg ok";
     await loadFulfil();
     return res;
@@ -1180,7 +1248,9 @@ function fulfilCard(o) {
   when.textContent = (o.useDate ? "Needed " + prettyDay(o.useDate) : "No use date") + (o.pickup ? " · pickup " + o.pickup : "");
   card.append(when);
   if (o.purpose) { const p = document.createElement("div"); p.className = "who"; p.textContent = "For: " + o.purpose; card.append(p); }
-  if (o.respo) { const r = document.createElement("div"); r.className = "who"; r.textContent = "Working on it: " + o.respo + (o.started ? ", since " + o.started : ""); card.append(r); }
+  const owner = document.createElement("div"); owner.className = "who";
+  owner.textContent = o.respo ? "Working on it: " + o.respo + (o.started ? ", since " + o.started : "") : "Nobody has taken this yet";
+  card.append(owner);
   if (o.phone) {
     const tel = document.createElement("a"); tel.className = "who"; tel.href = "tel:" + o.phone.replace(/[^+\d]/g, "");
     tel.textContent = "Phone: " + o.phone; card.append(tel);
@@ -1470,19 +1540,38 @@ function renderStockList() {
     };
     row.append(name, input, save);
     if (v === it.variants[0]) {
+      const thumb = document.createElement("img"); thumb.className = "thumb"; thumb.alt = "";
+      if (it.img) thumb.src = it.img;
+      else if (it.hasPhoto) loadItemPhoto(it).then(src => { if (src) thumb.src = src; });
+      if (it.img || it.hasPhoto) row.prepend(thumb);
+      const file = document.createElement("input"); file.type = "file"; file.accept = "image/*"; file.className = "photofile";
+      file.setAttribute("aria-label", "Upload a photo for " + it.name);
+      file.onchange = async () => {
+        const f = file.files && file.files[0];
+        if (!f) return;
+        $("mmsg").textContent = "Saving the photo…"; $("mmsg").className = "msg";
+        try {
+          const data = await shrinkPhoto(f);
+          const r = await api({action: "setItemPhoto", token: getToken(), item: it.name, colour: v.colour, material: v.material, upload: data});
+          $("mmsg").textContent = r.ok ? "Photo saved for " + it.name + (r.where ? " in " + r.where : "") + "." : (r.error || "Could not save that photo.");
+          $("mmsg").className = "msg " + (r.ok ? "ok" : "err");
+          if (r.ok) { photoCache.clear(); await loadStock(); renderStockList(); }
+        } catch (e) {
+          $("mmsg").textContent = "That photo could not be read. Try a JPG or PNG."; $("mmsg").className = "msg err";
+        }
+      };
       const photo = document.createElement("input"); photo.type = "text"; photo.className = "photolink";
-      photo.value = it.photo || ""; photo.placeholder = "Photo link"; photo.setAttribute("aria-label", "Photo link for " + it.name);
-      const psave = document.createElement("button"); psave.className = "linkbtn"; psave.textContent = "Save photo";
+      photo.value = it.photo || ""; photo.placeholder = "or a photo link"; photo.setAttribute("aria-label", "Photo link for " + it.name);
+      const psave = document.createElement("button"); psave.className = "linkbtn"; psave.textContent = "Save link";
       psave.onclick = async () => {
         psave.disabled = true;
         const r = await api({action: "setItemPhoto", token: getToken(), item: it.name, colour: v.colour, material: v.material, photo: photo.value.trim()});
-        $("mmsg").textContent = r.ok ? (photo.value.trim() ? "Photo saved for " + it.name + "." : "Photo removed from " + it.name + ".") : (r.error || "Could not save that photo.");
+        $("mmsg").textContent = r.ok ? (photo.value.trim() ? "Photo saved for " + it.name + (r.where ? " in " + r.where : "") + "." : "Photo removed from " + it.name + ".") : (r.error || "Could not save that photo.");
         $("mmsg").className = "msg " + (r.ok ? "ok" : "err");
         psave.disabled = false;
-        if (r.ok) { await loadStock(); renderStockList(); }
+        if (r.ok) { photoCache.clear(); await loadStock(); renderStockList(); }
       };
-      row.append(photo, psave);
-      if (it.img) { const thumb = document.createElement("img"); thumb.className = "thumb"; thumb.src = it.img; thumb.alt = ""; row.prepend(thumb); }
+      row.append(file, photo, psave);
     }
     box.append(row);
   }));
